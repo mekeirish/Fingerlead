@@ -8,10 +8,10 @@
 <title>Fingerlead</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#111418;color:#eee;font-family:system-ui,sans-serif;padding:16px;max-width:520px;margin:0 auto}
-h1{font-size:20px;margin-bottom:14px}
-video{width:100%;max-height:45vh;background:#000;border-radius:12px;display:block}
-#apercu{position:relative;overflow:hidden;margin:12px 0;border-radius:12px;touch-action:none}
+body{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:14px 12px;max-width:520px;min-height:100vh;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(104px + env(safe-area-inset-bottom));background:radial-gradient(120% 40% at 50% 0,#1b2740,transparent) #0d1015;color:#eef1f6;font-family:system-ui,sans-serif}
+h1{align-self:center;font-size:21px;font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+video{width:100%;max-height:50vh;background:#000;border-radius:18px;display:block}
+#apercu{position:relative;overflow:hidden;border-radius:18px;box-shadow:0 14px 34px rgba(0,0,0,.45);touch-action:none}
 #cadre-apercu{position:absolute;border:1px solid rgba(255,255,255,.9);border-radius:4px;box-shadow:0 0 0 2000px rgba(6,9,14,.62);pointer-events:none}
 #cadre-apercu::before{content:'';position:absolute;inset:-3px;--c:linear-gradient(#4d9bff,#4d9bff);
   background:var(--c) left top/20px 4px,var(--c) left top/4px 20px,var(--c) right top/20px 4px,var(--c) right top/4px 20px,
@@ -25,13 +25,40 @@ video{width:100%;max-height:45vh;background:#000;border-radius:12px;display:bloc
 #badge-zone{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:5px 12px;border-radius:20px;
   background:rgba(0,0,0,.7);font-size:12px;white-space:nowrap;pointer-events:none}
 .choix select:disabled,.row input:disabled{opacity:.4}
-.btn{display:block;width:100%;padding:16px;margin-top:10px;border:0;border-radius:12px;background:#2a313b;color:#fff;font-size:16px;font-weight:600;text-align:center}
-.btn.rec{background:#d63c3c}
-.btn.play{background:#2f7df6}
+.choix button{display:flex;align-items:center;justify-content:space-between;width:100%;height:48px;margin-top:8px;padding:0 14px;border:1px solid #4d9bff;border-radius:14px;background:#1a2740;color:#fff;font-size:15px;font-weight:600}
+.bande{position:absolute;left:0;right:0;height:0;background:#000}
+.bande.haut{top:0}
+.bande.bas{bottom:0}
+#modale{position:fixed;inset:0;z-index:2147483200;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,6,10,.72)}
+#feuille{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;padding:10px 14px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#161b23;box-shadow:0 -12px 40px rgba(0,0,0,.5);animation:monter .25s ease-out}
+@keyframes monter{from{transform:translateY(40px);opacity:0}}
+.poignee{width:42px;height:4px;margin:0 auto 10px;border-radius:2px;background:#3a4352}
+.entete{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:700}
+#fermer-formats{width:34px;height:34px;border:0;border-radius:50%;background:#2a313b;color:#fff;font-size:15px}
+#modele{display:block;max-width:100%;height:150px;margin:10px auto;object-fit:contain;border-radius:8px}
+#note-verrou{margin-bottom:8px;font-size:12px;color:#f3c969;text-align:center}
+#tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tuile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 8px;border:2px solid transparent;border-radius:14px;background:#222a35;color:#fff;font-size:13px;font-weight:600;transition:border-color .2s,background .2s}
+.tuile.choisie{border-color:#4d9bff;background:#1d304d}
+.tuile:disabled:not(.choisie){opacity:.3}
+.tuile small{font-size:10px;font-weight:400;color:#9aa4b2}
+.vignette{display:flex;align-items:center;justify-content:center;height:56px}
+.forme{position:relative;display:block;overflow:hidden;border-radius:4px;background:linear-gradient(160deg,#6db3ff,#8f6bff 55%,#ff8a7a)}
+.avec .forme::before,.avec .forme::after{content:'';position:absolute;left:0;right:0;height:var(--b);background:rgba(0,0,0,.7)}
+.avec .forme::before{top:0}
+.avec .forme::after{bottom:0}
+.forme.libre{outline:2px dashed #fff;outline-offset:-5px}
+.forme.quart{background:linear-gradient(#6db3ff,#8f6bff) left top/50% 50% no-repeat,#3a4352}
+.segment{display:flex;gap:4px;margin-top:12px;padding:4px;border-radius:12px;background:#0f131a}
+.segment button{flex:1;padding:10px;border:0;border-radius:9px;background:transparent;color:#9aa4b2;font-size:14px;font-weight:600}
+.segment button.actif{background:#2f7df6;color:#fff}
+.btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;padding:12px 16px;border:1px solid #2b3341;border-radius:18px;background:#1d232e;color:#fff;font-size:16px;font-weight:650;text-align:center}
+.btn.rec{min-height:68px;border:0;border-radius:34px;background:linear-gradient(135deg,#ff5a5f,#d92d4a);box-shadow:0 10px 26px rgba(217,45,74,.35);font-size:17px}
+.btn.play{border:0;background:linear-gradient(135deg,#3d8bff,#2864e8);box-shadow:0 10px 24px rgba(47,125,246,.3)}
 .btn:disabled{opacity:.35}
-.row{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14px}
-.row input{flex:1}
-#info{margin-top:14px;font-size:14px;color:#9aa4b2;text-align:center}
+.row{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 16px;border:1px solid #252c38;border-radius:18px;background:#151a23;font-size:14px;font-weight:600}
+.row input{flex:1;min-width:0}
+#info{padding:0 10px;font-size:13px;line-height:1.5;color:#8f9aab;text-align:center}
 #fichier{display:none}
 #scene{position:fixed;inset:0;background:#000;z-index:10;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #scene.on{display:block}
@@ -39,13 +66,44 @@ video{width:100%;max-height:45vh;background:#000;border-radius:12px;display:bloc
 .hud{position:absolute;top:max(8px,env(safe-area-inset-top));width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:18px;opacity:.75}
 #quitter{left:10px}
 #pause{right:10px}
-.choix{display:flex;gap:10px;margin-top:10px}
-.choix label{flex:1;font-size:13px;color:#9aa4b2}
-.choix select{width:100%;margin-top:4px;padding:10px;border:0;border-radius:10px;background:#2a313b;color:#fff;font-size:15px}
-#correction,#resultat{margin-top:16px;padding:12px;border:1px solid #2a313b;border-radius:12px}
+.choix{display:flex;gap:12px;padding:14px;border:1px solid #252c38;border-radius:20px;background:#151a23}
+.choix label{flex:1;min-width:0;font-size:12px;font-weight:600;letter-spacing:.3px;color:#8f9aab}
+.choix select{width:100%;height:48px;margin-top:8px;padding:0 12px;border:1px solid #2b3341;border-radius:14px;background:#1d232e;color:#fff;font-size:15px;font-weight:600}
+#correction,#resultat{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid #252c38;border-radius:20px;background:#151a23}
 #correction input{width:100%}
 #resultat video{max-height:40vh}
 a.btn{text-decoration:none}
+body>*{grid-column:1/-1;min-width:0}
+#info{order:1}
+.choix{order:2}
+#ligne-taille,#ligne-largeur,#ligne-hauteur{order:3}
+#enregistrer{order:4}
+#lire,#exporter{order:5;flex-direction:column;gap:8px;min-height:96px;font-size:14px;line-height:1.3}
+body>#lire{grid-column:1}
+body>#exporter{grid-column:2}
+#resultat{order:6}
+#correction{order:7}
+body>.row:not([id]){order:8}
+body>#effacer{order:9;justify-self:center;width:auto;min-height:46px;padding:10px 22px;border-color:#5a2a33;border-radius:23px;background:transparent;color:#ff8088;font-size:14px}
+.ico{display:flex;flex:none;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);font-size:16px}
+.point{width:16px;height:16px;border-radius:50%;background:#fff}
+body>h1{grid-column:1}
+body>label.btn{grid-column:2;justify-self:end;width:auto;min-height:42px;padding:8px 16px;border-radius:21px;font-size:14px}
+.grand{display:none}
+#valider-format{margin-top:14px}
+body:has(#video:not([src]))>:is(#apercu,.choix,.row,button.btn){display:none}
+body:has(#video:not([src]))>label.btn{grid-column:1/-1;justify-self:stretch;min-height:300px;margin-top:6vh;padding:24px;border:2px dashed #3a5a8f;border-radius:28px;background:#141c2b}
+body:has(#video:not([src])) .grand{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:19px}
+body:has(#video:not([src])) .petit{display:none}
+.grand .ico{width:84px;height:84px;background:linear-gradient(135deg,#3d8bff,#8f6bff);font-size:38px}
+.grand small{font-size:13px;font-weight:400;color:#8f9aab}
+input[type=range]{-webkit-appearance:none;appearance:none;height:34px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#303a4a}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border:4px solid #fff;border-radius:50%;background:#2f7df6;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#303a4a}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:4px solid #fff;border-radius:50%;background:#2f7df6}
+input[type=range]:disabled{opacity:.4}
+#ligne-opacite{margin-top:12px}
 [hidden]{display:none !important}
 </style>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -81,20 +139,27 @@ a.btn{text-decoration:none}
 </head>
 <body>
 <h1>🎯 Zoom Doigt</h1>
-<label class="btn" for="fichier">📁 Choisir une vidéo</label>
+<label class="btn" for="fichier">
+  <span class="grand"><span class="ico">🎬</span>Choisir une vidéo<small>Depuis ta galerie ou tes fichiers</small></span>
+  <span class="petit">📁 Changer</span>
+</label>
 <input type="file" id="fichier" accept="video/*">
 <div id="apercu">
   <video id="video" playsinline webkit-playsinline preload="auto"></video>
-  <div id="cadre-apercu" hidden></div>
+<div id="cadre-apercu" hidden><i class="bande haut"></i><i class="bande bas"></i></div>
   <div id="badge-zone" hidden></div>
 </div>
 <div class="choix">
   <label>Zone
-    <select id="format">
+    <button type="button" id="ouvrir-formats"><span id="nom-format">9:16</span><span>▾</span></button>
+    <select id="format" hidden>
       <option value="9:16">9:16</option>
       <option value="4:5">4:5</option>
+      <option value="3:4">3:4</option>
       <option value="1:1">Carré 1:1</option>
+      <option value="4:3">4:3</option>
       <option value="16:9">16:9</option>
+      <option value="2.39:1">Scope 2.39</option>
       <option value="quart">Quart d'écran</option>
       <option value="perso">Personnalisé</option>
     </select>
@@ -109,9 +174,9 @@ a.btn{text-decoration:none}
 <div class="row" id="ligne-taille"><span>Taille</span><input type="range" id="taille" min="25" max="100" step="any" value="100"></div>
 <div class="row" id="ligne-largeur" hidden><span>Largeur</span><input type="range" id="largeur" min="20" max="100" step="any" value="50"></div>
 <div class="row" id="ligne-hauteur" hidden><span>Hauteur</span><input type="range" id="hauteur" min="20" max="100" step="any" value="50"></div>
-<button class="btn rec" id="enregistrer" disabled>⏺ Enregistrer le parcours</button>
-<button class="btn play" id="lire" disabled>▶ Lire avec le zoom</button>
-<button class="btn" id="exporter" disabled>💾 Exporter la vidéo zoomée</button>
+<button class="btn rec" id="enregistrer" disabled><span class="ico"><i class="point"></i></span>Enregistrer le parcours</button>
+<button class="btn play" id="lire" disabled><span class="ico">▶</span>Lire avec le zoom</button>
+<button class="btn" id="exporter" disabled><span class="ico">💾</span>Exporter la vidéo zoomée</button>
 <div id="resultat" hidden>
   <video id="sortie" playsinline controls></video>
   <a class="btn play" id="telecharger">⬇ Télécharger</a>
@@ -129,6 +194,59 @@ a.btn{text-decoration:none}
   <button class="hud" id="quitter">✕</button>
   <button class="hud" id="pause">⏸</button>
 </div>
+<div id="modale" hidden>
+  <div id="feuille">
+    <div class="poignee"></div>
+    <div class="entete"><span>Choisir le cadrage</span><button type="button" id="fermer-formats">✕</button></div>
+    <canvas id="modele"></canvas>
+    <div id="note-verrou" hidden>🔒 Cadrage verrouillé : seules les bandes sont modifiables</div>
+    <div id="tuiles">
+      <button type="button" class="tuile" data-f="9:16">
+        <span class="vignette"><span class="forme" style="width:32px;height:56px"></span></span>
+        9:16<small>Reels, TikTok</small>
+      </button>
+      <button type="button" class="tuile" data-f="4:5">
+        <span class="vignette"><span class="forme" style="width:45px;height:56px"></span></span>
+        4:5<small>Instagram</small>
+      </button>
+      <button type="button" class="tuile" data-f="3:4">
+        <span class="vignette"><span class="forme" style="width:42px;height:56px"></span></span>
+        3:4<small>Portrait</small>
+      </button>
+      <button type="button" class="tuile" data-f="1:1">
+        <span class="vignette"><span class="forme" style="width:52px;height:52px"></span></span>
+        1:1<small>Carré</small>
+      </button>
+      <button type="button" class="tuile" data-f="4:3">
+        <span class="vignette"><span class="forme" style="width:68px;height:51px"></span></span>
+        4:3<small>Classique</small>
+      </button>
+      <button type="button" class="tuile" data-f="16:9">
+        <span class="vignette"><span class="forme" style="width:80px;height:45px"></span></span>
+        16:9<small>YouTube</small>
+      </button>
+      <button type="button" class="tuile" data-f="2.39:1">
+        <span class="vignette"><span class="forme" style="width:84px;height:35px"></span></span>
+        2.39:1<small>Scope</small>
+      </button>
+      <button type="button" class="tuile" data-f="quart">
+        <span class="vignette"><span class="forme quart" style="width:80px;height:45px"></span></span>
+        Quart<small>Zoom ×2</small>
+      </button>
+      <button type="button" class="tuile" data-f="perso">
+        <span class="vignette"><span class="forme libre" style="width:56px;height:48px"></span></span>
+        Libre<small>Sur mesure</small>
+      </button>
+    </div>
+    <div class="segment">
+      <button type="button" id="sans-bandes">Sans bandes</button>
+      <button type="button" id="avec-bandes">🎬 Bandes cinéma</button>
+    </div>
+    <div class="row" id="ligne-opacite"><span>Noirceur</span><input type="range" id="opacite" min="25" max="100" value="60"></div>
+    <input type="hidden" id="bandes" value="0">
+    <button type="button" class="btn play" id="valider-format">Valider</button>
+  </div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 const video = $('video'), toile = $('toile'), ctx = toile.getContext('2d'), scene = $('scene');
@@ -137,7 +255,11 @@ let parcours = [];            // [temps, x, y] avec x et y entre 0 et 1
 let piste = [];               // parcours lissé, 30 points par seconde
 let mode = null;              // 'enr' ou 'lecture'
 let doigt = {x: .5, y: .5};
-let minuteur = null, boucle = null, session = 0;
+let attente = false,          // plein écran ouvert, lecture pas encore lancée
+  pretVideo = false,          // première image décodée
+  boucle = null, session = 0;
+let depuis = {x: .5, y: .5},  // position de la zone avant le premier mouvement
+  precedent = [];             // parcours gardé si on quitte sans démarrer
 const FPS = 30;
 let debutZone = {x: .5, y: .5},   // centre de la zone au départ
   ancien = [],                    // parcours d'avant une correction
@@ -163,16 +285,19 @@ function charger() {
   try { d = JSON.parse(localStorage.getItem(cle)); } catch (_) {}
   parcours = Array.isArray(d) ? d : (d && d.points) || [];
   debutZone = (d && d.debut) || {x: .5, y: .5};
-  if (d && d.zone) {
-    ['format', 'taille', 'largeur', 'hauteur'].forEach(id => { $(id).value = d.zone[id]; });
-    // Ancienne version : le quart d'écran était toujours à 50 %
-    if (!d.v && d.zone.format === 'quart') $('taille').value = 50;
-  }
+if (d && d.zone) {
+  $('bandes').value = '0';
+  ['format', 'taille', 'largeur', 'hauteur', 'bandes', 'opacite'].forEach(id => {
+    if (d.zone[id] !== undefined) $(id).value = d.zone[id];
+  });
+  // Ancienne version : le quart d'écran était toujours à 50 %
+  if (!d.v && d.zone.format === 'quart') $('taille').value = 50;
+}
   afficherReglages();
 }
 function sauver() {
-  const zone = {};
-  ['format', 'taille', 'largeur', 'hauteur'].forEach(id => { zone[id] = $(id).value; });
+const zone = {};
+['format', 'taille', 'largeur', 'hauteur', 'bandes', 'opacite'].forEach(id => { zone[id] = $(id).value; });
   try { localStorage.setItem(cle, JSON.stringify({v: 2, zone, debut: debutZone, points: parcours})); }
   catch (_) { alert('Mémoire pleine : le parcours reste disponible jusqu\'à la fermeture.'); }
 }
@@ -188,17 +313,18 @@ function verrouillee() {
 }
 // Dessine la zone de départ et ses informations par-dessus l'aperçu
 function placerApercu() {
-  const cadre = $('cadre-apercu'), badge = $('badge-zone');
-  cadre.hidden = badge.hidden = !video.videoWidth;
-  if (!video.videoWidth) return;
-  const k = Math.min(video.clientWidth / video.videoWidth, video.clientHeight / video.videoHeight);
-  const w = video.videoWidth * k, h = video.videoHeight * k;
-  const z = zoneZoom(debutZone.x, debutZone.y);
-  cadre.style.left = (video.clientWidth - w) / 2 + z.x * w + 'px';
-  cadre.style.top = (video.clientHeight - h) / 2 + z.y * h + 'px';
-  cadre.style.width = z.w * w + 'px';
-  cadre.style.height = z.h * h + 'px';
-  const lp = Math.round(z.w * video.videoWidth), hp = Math.round(z.h * video.videoHeight);
+const cadre = $('cadre-apercu'), badge = $('badge-zone');
+cadre.hidden = badge.hidden = !video.videoWidth;
+if (!video.videoWidth) return;
+const k = Math.min(video.clientWidth / video.videoWidth, video.clientHeight / video.videoHeight);
+const w = video.videoWidth * k, h = video.videoHeight * k;
+const z = zoneZoom(debutZone.x, debutZone.y);
+cadre.style.left = (video.clientWidth - w) / 2 + z.x * w + 'px';
+cadre.style.top = (video.clientHeight - h) / 2 + z.y * h + 'px';
+cadre.style.width = z.w * w + 'px';
+cadre.style.height = z.h * h + 'px';
+majBandesApercu();
+const lp = Math.round(z.w * video.videoWidth), hp = Math.round(z.h * video.videoHeight);
   badge.textContent = (verrouillee() ? '🔒 ' : '') + lp + ' × ' + hp + ' px' +
     (Math.min(lp, hp) < 480 ? ' · zoom fort' : '');
 }
@@ -261,6 +387,70 @@ function leverApercu(e) {
   pinceFinie = false;
   $('cadre-apercu').classList.remove('actif');
 }
+// Hauteur d'une bande, en part de l'image : format scope pour les images larges
+function epaisseurBandes(ratio) {
+  return ratio >= 1.5 ? Math.max(.08, (1 - ratio / 2.39) / 2) : .12;
+}
+function dessinerBandes(c2d, x, y, w, h) {
+  if ($('bandes').value !== '1') return;
+  const e = h * epaisseurBandes(w / h);
+  c2d.fillStyle = 'rgba(0,0,0,' + $('opacite').value / 100 + ')';
+  c2d.fillRect(x, y, w, e);
+  c2d.fillRect(x, y + h - e, w, e);
+}
+function majBandesApercu() {
+  const avec = $('bandes').value === '1';
+  document.querySelectorAll('.bande').forEach(b => {
+    b.style.height = avec ? epaisseurBandes(proportions()) * 100 + '%' : '0';
+    b.style.opacity = $('opacite').value / 100;
+  });
+}
+// Met à jour les boutons, les vignettes et l'aperçu de la fenêtre
+function majModale() {
+  const format = $('format').value, avec = $('bandes').value === '1';
+  document.querySelectorAll('.tuile').forEach(t => {
+    const choisie = t.dataset.f === format;
+    t.classList.toggle('choisie', choisie);
+    t.disabled = verrouillee();
+    const forme = t.querySelector('.forme');
+    const ratio = parseFloat(forme.style.width) / parseFloat(forme.style.height);
+    forme.style.setProperty('--b', epaisseurBandes(ratio) * 100 + '%');
+    if (choisie) $('nom-format').textContent = t.childNodes[2].textContent.trim() + (avec ? ' 🎬' : '');
+  });
+  $('tuiles').classList.toggle('avec', avec);
+  $('sans-bandes').classList.toggle('actif', !avec);
+  $('avec-bandes').classList.toggle('actif', avec);
+  $('ligne-opacite').hidden = !avec;
+  $('note-verrou').hidden = !verrouillee();
+  dessinerModele();
+}
+// Grand aperçu : la vraie image de la vidéo, cadrée comme à la lecture
+function dessinerModele() {
+  const modele = $('modele');
+  modele.hidden = !video.videoWidth;
+  if ($('modale').hidden || !video.videoWidth) return;
+  const r = zoneZoom(debutZone.x, debutZone.y), ratio = proportions();
+  modele.height = 450;
+  modele.width = Math.round(450 * ratio);
+  const c2d = modele.getContext('2d');
+  c2d.imageSmoothingQuality = 'high';
+  c2d.drawImage(video, r.x * video.videoWidth, r.y * video.videoHeight,
+    r.w * video.videoWidth, r.h * video.videoHeight, 0, 0, modele.width, modele.height);
+  dessinerBandes(c2d, 0, 0, modele.width, modele.height);
+}
+function choisirFormat(f) {
+  if (verrouillee()) return;
+  $('format').value = f;
+  changerZone({target: $('format')});
+  majModale();
+}
+// Les bandes ne changent pas le cadrage : modifiables même après l'enregistrement
+function choisirBandes(valeur) {
+  $('bandes').value = valeur;
+  majBandesApercu();
+  majModale();
+  if (parcours.length) sauver();
+}
 function changerZone(e) {
   if (verrouillee()) return;
   if (e && e.target.id === 'format') $('taille').value = $('format').value === 'quart' ? 50 : 100;
@@ -271,17 +461,18 @@ video.onloadedmetadata = () => { video.currentTime = .001; majBoutons(); };
 video.onerror = () => { $('info').textContent = 'Ce format de vidéo ne peut pas être lu par ton navigateur.'; };
 
 function majBoutons() {
-  const pret = video.videoWidth > 0;
-  $('enregistrer').disabled = !pret;
-  $('lire').disabled = !pret || !parcours.length;
-  $('exporter').disabled = !pret || !parcours.length;
-  $('effacer').disabled = !parcours.length;
-  $('correction').hidden = !pret || !parcours.length;
-  ['format', 'taille', 'largeur', 'hauteur'].forEach(id => { $(id).disabled = verrouillee(); });
-  placerApercu();
-  if (!pret) return;
-  $('debut').max = Math.min(video.duration, parcours.length ? parcours[parcours.length - 1][0] : 0).toFixed(1);
-  texteCorrection();
+const pret = video.videoWidth > 0;
+$('enregistrer').disabled = !pret;
+$('lire').disabled = !pret || !parcours.length;
+$('exporter').disabled = !pret || !parcours.length;
+$('effacer').disabled = !parcours.length;
+$('correction').hidden = !pret || !parcours.length;
+['format', 'taille', 'largeur', 'hauteur'].forEach(id => { $(id).disabled = verrouillee(); });
+placerApercu();
+majModale();
+if (!pret) return;
+$('debut').max = Math.min(video.duration, parcours.length ? parcours[parcours.length - 1][0] : 0).toFixed(1);
+texteCorrection();
   $('info').textContent = parcours.length
     ? 'Parcours enregistré : ' + parcours[parcours.length - 1][0].toFixed(1) + ' s sur ' + video.duration.toFixed(1) +
       ' s. Efface-le pour changer le cadrage.'
@@ -345,10 +536,11 @@ function suivreDoigt(e) {
   const c = cadreVideo(), r = window.devicePixelRatio || 1;
   const z = zoneZoom(doigt.x + (e.clientX - appui.x) * r / c.w,
     doigt.y + (e.clientY - appui.y) * r / c.h);
-  doigt.x = z.x + z.w / 2;
-  doigt.y = z.y + z.h / 2;
-  appui.x = e.clientX;
-  appui.y = e.clientY;
+doigt.x = z.x + z.w / 2;
+doigt.y = z.y + z.h / 2;
+appui.x = e.clientX;
+appui.y = e.clientY;
+verifierDepart();
 }
 scene.addEventListener('pointerdown', suivreDoigt);
 scene.addEventListener('pointermove', suivreDoigt);
@@ -414,11 +606,12 @@ function preparerPiste() {
   }
   const force = $('lissage').value / 100;
   const x = filmer(bx, force), y = filmer(by, force);
-  // La lecture part exactement de la zone de départ, puis rejoint le parcours
-  piste = x.map((v, i) => {
-    const k = borne(i / FPS, 0, 1), d = k * k * (3 - 2 * k);
-    return [debutZone.x + (v - debutZone.x) * d, debutZone.y + (y[i] - debutZone.y) * d];
-  });
+// La lecture part exactement de la zone de départ, sans retarder les mouvements
+const ecartX = debutZone.x - x[0], ecartY = debutZone.y - y[0];
+piste = x.map((v, i) => {
+  const k = borne(i / FPS, 0, 1), reste = 1 - k * k * (3 - 2 * k);
+  return [v + ecartX * reste, y[i] + ecartY * reste];
+});
 }
 
 function position(t) {
@@ -513,23 +706,23 @@ function creerNettete() {
 const net = creerNettete();
 
 function dessiner() {
-  if (!mode) return;
-  boucle = requestAnimationFrame(dessiner);
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, toile.width, toile.height);
-  if (minuteur) return;                       // écran noir de 2 secondes
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  if (mode !== 'enr') {                       // lecture ou export
-    const c = cadreVideo(proportions());
-    const p = position(tempsLisse());
-    const r = zoneZoom(p.x, p.y);
-    const image = net && net(r, c.w, c.h);
-    if (image) ctx.drawImage(image, c.x, c.y, c.w, c.h);
-    else ctx.drawImage(video, r.x * video.videoWidth, r.y * video.videoHeight,
-      r.w * video.videoWidth, r.h * video.videoHeight, c.x, c.y, c.w, c.h);
-    return;
-  }
+if (!mode) return;
+boucle = requestAnimationFrame(dessiner);
+ctx.fillStyle = '#000';
+ctx.fillRect(0, 0, toile.width, toile.height);
+ctx.imageSmoothingEnabled = true;
+ctx.imageSmoothingQuality = 'high';
+if (mode !== 'enr') {                       // lecture ou export
+  const c = cadreVideo(proportions());
+  const p = position(tempsLisse());
+  const r = zoneZoom(p.x, p.y);
+  const image = net && net(r, c.w, c.h);
+  if (image) ctx.drawImage(image, c.x, c.y, c.w, c.h);
+  else ctx.drawImage(video, r.x * video.videoWidth, r.y * video.videoHeight,
+    r.w * video.videoWidth, r.h * video.videoHeight, c.x, c.y, c.w, c.h);
+  dessinerBandes(ctx, c.x, c.y, c.w, c.h);
+  return;
+}
   const c = cadreVideo();
   ctx.drawImage(video, c.x, c.y, c.w, c.h);
   noter();
@@ -542,11 +735,13 @@ function dessiner() {
   ctx.stroke();
   // Zone qui suit le doigt
   const r = zoneZoom(doigt.x, doigt.y);
-  const x = c.x + r.x * c.w, y = c.y + r.y * c.h;
-  ctx.fillStyle = 'rgba(255,255,255,.08)';
-  ctx.fillRect(x, y, r.w * c.w, r.h * c.h);
-  ctx.strokeStyle = 'rgba(255,255,255,.75)';
-  ctx.strokeRect(x, y, r.w * c.w, r.h * c.h);
+const x = c.x + r.x * c.w, y = c.y + r.y * c.h;
+ctx.fillStyle = 'rgba(255,255,255,.08)';
+ctx.fillRect(x, y, r.w * c.w, r.h * c.h);
+dessinerBandes(ctx, x, y, r.w * c.w, r.h * c.h);
+ctx.strokeStyle = 'rgba(255,255,255,.75)';
+ctx.strokeRect(x, y, r.w * c.w, r.h * c.h);
+if (attente) dessinerInvite(c);
 }
 
 function noter() {
@@ -557,8 +752,9 @@ function noter() {
 }
 
 async function ouvrir(nouveauMode, depart = 0) {
-  const moi = ++session;
-  ancien = [];
+const moi = ++session;
+ancien = [];
+precedent = parcours;
   if (nouveauMode === 'enr') {
     if (depart > 0) {
       // Correction : on repart de la position de ce moment
@@ -574,33 +770,92 @@ async function ouvrir(nouveauMode, depart = 0) {
   } else {
     preparerPiste();
   }
-  mode = nouveauMode;
-  video.pause();
-  video.playbackRate = mode === 'enr' ? +$('vitesse').value : 1;
-  video.currentTime = depart;
-  scene.classList.add('on');
-  $('pause').textContent = '⏸';
-  if (audio) audio.contexte.resume();
-  if (mode === 'export') preparerExport();
-  minuteur = setTimeout(() => {
-    minuteur = null;
-    video.currentTime = depart;
-    video.play()
-      .then(() => { if (enregistreur && enregistreur.state === 'inactive') enregistreur.start(1000); })
-      .catch(() => { $('pause').textContent = '▶'; });
-  }, 2000);
-  // Débloque la lecture avec le son pendant que le clic est encore actif
-  video.play().then(() => { if (minuteur && moi === session) video.pause(); }).catch(() => {});
+mode = nouveauMode;
+attente = true;
+pretVideo = false;
+depuis = {...doigt};
+// Débloque la lecture avec le son pendant que le clic est encore actif
+video.play().catch(() => {});
+video.pause();
+video.playbackRate = mode === 'enr' ? +$('vitesse').value : 1;
+video.currentTime = depart;
+scene.classList.add('on');
+$('pause').hidden = true;
+if (audio) audio.contexte.resume();
+if (mode === 'export') preparerExport();
   garderEcran();
   try {
     await scene.requestFullscreen();
     const large = mode === 'enr' ? video.videoWidth > video.videoHeight : proportions() > 1;
     await screen.orientation.lock(large ? 'landscape' : 'portrait');
   } catch (_) {}
-  if (moi !== session) return;
-  if (mode !== 'export') redimensionner();
-  cancelAnimationFrame(boucle);
-  dessiner();
+if (moi !== session) return;
+if (mode !== 'export') redimensionner();
+cancelAnimationFrame(boucle);
+dessiner();
+await videoPrete();
+if (moi !== session) return;
+pretVideo = true;
+if (mode === 'enr') {
+  verifierDepart();             // si le doigt a bougé pendant la préparation
+} else {
+  // Laisse le plein écran se stabiliser pour un départ sans à-coup
+  await new Promise(ok => setTimeout(ok, 300));
+  if (moi === session) lancer();
+}
+}
+// Attend que l'image de départ soit décodée et prête à être affichée
+function videoPrete() {
+  return new Promise(ok => {
+    const limite = performance.now() + 3000;
+    (function voir() {
+      if ((!video.seeking && video.readyState >= 2) || performance.now() > limite) return ok();
+      setTimeout(voir, 20);
+    })();
+  });
+}
+function lancer() {
+  if (!attente) return;
+  attente = false;
+  $('pause').hidden = false;
+  $('pause').textContent = '⏸';
+  if (mode === 'enr') {
+    // Premier point : la zone exactement là où elle attendait
+    parcours.push([+video.currentTime.toFixed(3), +depuis.x.toFixed(4), +depuis.y.toFixed(4)]);
+  }
+  // L'export reste en pause jusqu'à ce que l'image avance réellement
+  if (enregistreur && enregistreur.state === 'inactive') {
+    enregistreur.start(1000);
+    enregistreur.pause();
+  }
+  video.play().catch(() => { $('pause').textContent = '▶'; });
+}
+// La lecture démarre au premier vrai mouvement de la zone (4 px à l'écran)
+function verifierDepart() {
+  if (mode !== 'enr' || !attente || !pretVideo) return;
+  const c = cadreVideo(), r = window.devicePixelRatio || 1, t = tailleZone();
+  // Une zone qui couvre toute l'image ne peut pas bouger : le geste suffit
+  const pleine = t.w > .999 && t.h > .999;
+  if ((pleine && appui) || Math.hypot((doigt.x - depuis.x) * c.w, (doigt.y - depuis.y) * c.h) / r > 4) lancer();
+}
+function dessinerInvite(c) {
+  const r = window.devicePixelRatio || 1;
+  const texte = 'Glisse pour démarrer';
+  ctx.save();
+  ctx.font = '600 ' + 15 * r + 'px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const l = ctx.measureText(texte).width + 36 * r, h = 40 * r;
+  const y = Math.min(toile.height - h - 20 * r, c.y + c.h + 16 * r);
+  ctx.globalAlpha = .8 + .2 * Math.sin(performance.now() / 300);
+  ctx.fillStyle = 'rgba(20,26,36,.88)';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect((toile.width - l) / 2, y, l, h, h / 2);
+  else ctx.rect((toile.width - l) / 2, y, l, h);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.fillText(texte, toile.width / 2, y + h / 2);
+  ctx.restore();
 }
 // Prépare la toile en haute définition et l'enregistreur (image + son)
 function preparerExport() {
@@ -655,26 +910,30 @@ async function garderEcran() {
 }
 
 function fermer(complet = false) {
-  if (!mode) return;
-  session++;
-  clearTimeout(minuteur); minuteur = null;
-  cancelAnimationFrame(boucle);
-  video.pause();
+if (!mode) return;
+session++;
+cancelAnimationFrame(boucle);
+video.pause();
   if (enregistreur) {
     enregistreur.complet = complet === true;
     if (enregistreur.state !== 'inactive') enregistreur.stop();
     else enregistreur = null;
   }
-  if (mode === 'enr') {
-    // Correction : on garde la suite de l'ancien parcours après le passage refait
-    if (ancien.length) {
-      const refait = parcours.length ? parcours[parcours.length - 1][0] : 0;
-      const nouveau = refait > +$('debut').value;
-      parcours = nouveau ? parcours.concat(ancien.filter(p => p[0] > refait + .5)) : ancien;
-      ancien = [];
-    }
-    if (parcours.length) sauver();
+if (mode === 'enr') {
+  // Sorti sans avoir démarré : rien ne change
+  if (attente) {
+    parcours = precedent;
+    ancien = [];
   }
+  // Correction : on garde la suite de l'ancien parcours après le passage refait
+  if (ancien.length) {
+    const refait = parcours.length ? parcours[parcours.length - 1][0] : 0;
+    const nouveau = refait > +$('debut').value;
+    parcours = nouveau ? parcours.concat(ancien.filter(p => p[0] > refait + .5)) : ancien;
+    ancien = [];
+  }
+  if (parcours.length) sauver();
+}
   mode = null;
   scene.classList.remove('on');
   if (verrou) { verrou.release().catch(() => {}); verrou = null; }
@@ -729,6 +988,17 @@ $('effacer').onclick = () => {
   majBoutons();
 };
 video.onended = () => { if (mode) fermer(true); };
+$('ouvrir-formats').onclick = () => {
+  $('modale').hidden = false;
+  majModale();
+};
+$('fermer-formats').onclick = () => { $('modale').hidden = true; };
+$('valider-format').onclick = () => { $('modale').hidden = true; };
+$('modale').onclick = e => { if (e.target === $('modale')) $('modale').hidden = true; };
+document.querySelectorAll('.tuile').forEach(t => { t.onclick = () => choisirFormat(t.dataset.f); });
+$('sans-bandes').onclick = () => choisirBandes('0');
+$('avec-bandes').onclick = () => choisirBandes('1');
+$('opacite').oninput = () => choisirBandes($('bandes').value);
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && mode) fermer();
   else if (mode && mode !== 'export') redimensionner();
