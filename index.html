@@ -955,6 +955,23 @@ $('exporter').onclick = () => {
   ouvrir('export');
 };
 $('corriger').onclick = () => ouvrir('enr', +$('debut').value);
+// Enregistre sans passer par le gestionnaire de téléchargements, qui peut échouer sur téléphone
+$('telecharger').onclick = async e => {
+  const choisir = window.showSaveFilePicker;
+  const partage = navigator.canShare && navigator.canShare({files: [fichierSortie]});
+  if (!choisir && !partage) return;          // sinon : téléchargement classique
+  e.preventDefault();
+  try {
+    if (!choisir) return await navigator.share({files: [fichierSortie]});
+    const cible = await window.showSaveFilePicker({suggestedName: fichierSortie.name});
+    const ecriture = await cible.createWritable();
+    await ecriture.write(fichierSortie);
+    await ecriture.close();
+    alert('Vidéo enregistrée.');
+  } catch (err) {
+    if (err.name !== 'AbortError') alert('Enregistrement impossible : ' + err.message);
+  }
+};
 $('debut').oninput = () => {
   video.currentTime = +$('debut').value;
   texteCorrection();
