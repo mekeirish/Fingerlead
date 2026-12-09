@@ -73,6 +73,16 @@ video{width:100%;max-height:50vh;background:#000;border-radius:18px;display:bloc
 #correction input{width:100%}
 #resultat video{max-height:40vh}
 a.btn{text-decoration:none}
+#rendu{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:radial-gradient(90% 55% at 50% 38%,#1c2c4f,transparent) #0b0e13;text-align:center}
+.anneau{position:relative;width:min(64vw,240px);aspect-ratio:1}
+.anneau svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.anneau circle{fill:none;stroke-width:9;stroke:#222b3a}
+.anneau #arc{stroke:url(#degrade);stroke-linecap:round;stroke-dasharray:100;filter:drop-shadow(0 0 7px rgba(77,155,255,.6))}
+#pourcent{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:800;font-variant-numeric:tabular-nums}
+#etat-rendu{font-size:19px;font-weight:700}
+#temps-rendu{font-size:14px;color:#9aa4b2;font-variant-numeric:tabular-nums}
+.conseil{font-size:12px;color:#6f7a8c}
+#rendu .btn{width:auto;min-height:46px;margin-top:14px;padding:10px 32px;border-radius:23px}
 body>*{grid-column:1/-1;min-width:0}
 #info{order:1}
 .choix{order:2}
@@ -246,6 +256,20 @@ input[type=range]:disabled{opacity:.4}
     <input type="hidden" id="bandes" value="0">
     <button type="button" class="btn play" id="valider-format">Valider</button>
   </div>
+</div>
+<div id="rendu" hidden>
+  <div class="anneau">
+    <svg viewBox="0 0 120 120">
+      <defs><linearGradient id="degrade"><stop offset="0" stop-color="#4d9bff"/><stop offset="1" stop-color="#a06bff"/></linearGradient></defs>
+      <circle cx="60" cy="60" r="54"/>
+      <circle id="arc" cx="60" cy="60" r="54" pathLength="100" style="stroke-dashoffset:100"/>
+    </svg>
+    <div id="pourcent">0 %</div>
+  </div>
+  <div id="etat-rendu">Préparation…</div>
+  <div id="temps-rendu"></div>
+  <div class="conseil">Garde cet écran ouvert pendant le rendu</div>
+  <button type="button" class="btn" id="annuler-rendu">Annuler</button>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -784,11 +808,15 @@ $('pause').hidden = true;
 if (audio) audio.contexte.resume();
 if (mode === 'export') preparerExport();
   garderEcran();
-  try {
-    await scene.requestFullscreen();
-    const large = mode === 'enr' ? video.videoWidth > video.videoHeight : proportions() > 1;
-    await screen.orientation.lock(large ? 'landscape' : 'portrait');
-  } catch (_) {}
+  if (mode === 'export') {
+    suivreRendu();                // pas de plein écran : seulement la progression
+  } else {
+    try {
+      await scene.requestFullscreen();
+      const large = mode === 'enr' ? video.videoWidth > video.videoHeight : proportions() > 1;
+      await screen.orientation.lock(large ? 'landscape' : 'portrait');
+    } catch (_) {}
+  }
 if (moi !== session) return;
 if (mode !== 'export') redimensionner();
 cancelAnimationFrame(boucle);
@@ -813,6 +841,22 @@ function videoPrete() {
       setTimeout(voir, 20);
     })();
   });
+}
+// Affiche l'avancement du rendu tant que l'export tourne
+function suivreRendu() {
+  if (mode !== 'export') return;
+  $('rendu').hidden = false;
+  const duree = isFinite(video.duration) ? video.duration : 0;
+  const fait = attente ? 0 : video.currentTime;
+  const part = duree ? Math.min(1, fait / duree) : 0;
+  $('arc').style.strokeDashoffset = 100 - part * 100;
+  $('pourcent').textContent = Math.floor(part * 100) + ' %';
+  $('etat-rendu').textContent = attente ? 'Préparation…' : part > .99 ? 'Finalisation…' : 'Rendu en cours…';
+  $('temps-rendu').textContent = duree ? 'Reste environ ' + minutes(Math.ceil(duree - fait)) : '';
+  requestAnimationFrame(suivreRendu);
+}
+function minutes(secondes) {
+  return Math.floor(secondes / 60) + ':' + String(secondes % 60).padStart(2, '0');
 }
 function lancer() {
   if (!attente) return;
@@ -871,11 +915,14 @@ function preparerExport() {
       const contexte = new (window.AudioContext || window.webkitAudioContext)();
       const source = contexte.createMediaElementSource(video);
       const sortie = contexte.createMediaStreamDestination();
-      source.connect(contexte.destination);
+      const volume = contexte.createGain();
+      source.connect(volume);
+      volume.connect(contexte.destination);
       source.connect(sortie);
-      audio = {contexte, sortie};
+      audio = {contexte, sortie, volume};
     }
     audio.contexte.resume();
+    audio.volume.gain.value = 0;  // rendu silencieux, le son reste dans le fichier
     audio.sortie.stream.getAudioTracks().forEach(piste => flux.addTrack(piste));
   } catch (_) {
     alert('Le son ne peut pas être ajouté sur ce navigateur : la vidéo sera muette.');
@@ -936,14 +983,17 @@ if (mode === 'enr') {
   }
   if (parcours.length) sauver();
 }
-  mode = null;
-  scene.classList.remove('on');
-  if (verrou) { verrou.release().catch(() => {}); verrou = null; }
-  try { screen.orientation.unlock(); } catch (_) {}
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  video.playbackRate = 1;
-  video.currentTime = 0;
-  majBoutons();
+mode = null;
+attente = false;
+scene.classList.remove('on');
+$('rendu').hidden = true;
+if (audio) audio.volume.gain.value = 1;
+if (verrou) { verrou.release().catch(() => {}); verrou = null; }
+try { screen.orientation.unlock(); } catch (_) {}
+if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+video.playbackRate = 1;
+video.currentTime = 0;
+majBoutons();
 }
 
 $('enregistrer').onclick = () => ouvrir('enr');
@@ -1007,6 +1057,7 @@ $('effacer').onclick = () => {
   majBoutons();
 };
 video.onended = () => { if (mode) fermer(true); };
+$('annuler-rendu').onclick = () => fermer();
 // L'enregistrement de l'export démarre (ou reprend) quand l'image avance
 video.onplaying = () => { if (enregistreur && enregistreur.state === 'paused') enregistreur.resume(); };
 // Si la vidéo cale, l'export attend au lieu d'enregistrer une image figée
@@ -1028,6 +1079,10 @@ document.addEventListener('fullscreenchange', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode && !video.paused) $('pause').click();
+});
+// De retour dans l'application, le rendu interrompu reprend tout seul
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && mode === 'export' && !attente && video.paused) $('pause').click();
 });
 </script>
 <!-- mastercode:modules:start -->
