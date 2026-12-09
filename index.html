@@ -889,7 +889,9 @@ function preparerExport() {
   enregistreur.onstop = () => {
     if (!enregistreur || !enregistreur.complet) { enregistreur = null; return; }
     enregistreur = null;
-    montrerResultat(new Blob(morceaux, {type: type.split(';')[0]}));
+    const blob = new Blob(morceaux, {type: type.split(';')[0]});
+    if (!blob.size) return alert('L\'export a échoué : la vidéo est vide. Recommence en laissant l\'écran allumé.');
+    montrerResultat(blob);
   };
 }
 function montrerResultat(blob) {
@@ -1005,6 +1007,10 @@ $('effacer').onclick = () => {
   majBoutons();
 };
 video.onended = () => { if (mode) fermer(true); };
+// L'enregistrement de l'export démarre (ou reprend) quand l'image avance
+video.onplaying = () => { if (enregistreur && enregistreur.state === 'paused') enregistreur.resume(); };
+// Si la vidéo cale, l'export attend au lieu d'enregistrer une image figée
+video.onwaiting = () => { if (enregistreur && enregistreur.state === 'recording') enregistreur.pause(); };
 $('ouvrir-formats').onclick = () => {
   $('modale').hidden = false;
   majModale();
