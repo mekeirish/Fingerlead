@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111419">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Fingerlead</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#111418;color:#eee;font-family:system-ui,sans-serif;padding:16px;max-width:520px;margin:0 auto}
+h1{font-size:20px;margin-bottom:14px}
+video{width:100%;max-height:45vh;background:#000;border-radius:12px;display:block}
+#apercu{position:relative;overflow:hidden;margin:12px 0;border-radius:12px;touch-action:none}
+#cadre-apercu{position:absolute;border:2px solid #fff;box-shadow:0 0 0 2000px rgba(0,0,0,.5);pointer-events:none}
+.btn{display:block;width:100%;padding:16px;margin-top:10px;border:0;border-radius:12px;background:#2a313b;color:#fff;font-size:16px;font-weight:600;text-align:center}
+.btn.rec{background:#d63c3c}
+.btn.play{background:#2f7df6}
+.btn:disabled{opacity:.35}
+.row{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14px}
+.row input{flex:1}
+#info{margin-top:14px;font-size:14px;color:#9aa4b2;text-align:center}
+#fichier{display:none}
+#scene{position:fixed;inset:0;background:#000;z-index:10;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#scene.on{display:block}
+#toile{width:100%;height:100%;display:block;object-fit:contain}
+.hud{position:absolute;top:max(8px,env(safe-area-inset-top));width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:18px;opacity:.75}
+#quitter{left:10px}
+#pause{right:10px}
+.choix{display:flex;gap:10px;margin-top:10px}
+.choix label{flex:1;font-size:13px;color:#9aa4b2}
+.choix select{width:100%;margin-top:4px;padding:10px;border:0;border-radius:10px;background:#2a313b;color:#fff;font-size:15px}
+#correction,#resultat{margin-top:16px;padding:12px;border:1px solid #2a313b;border-radius:12px}
+#correction input{width:100%}
+#resultat video{max-height:40vh}
+a.btn{text-decoration:none}
+[hidden]{display:none !important}
+</style>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<meta property="og:title" content="Fingerlead">
+<meta name="twitter:title" content="Fingerlead">
+<meta name="application-name" content="Fingerlead">
+<meta name="apple-mobile-web-app-title" content="Fingerlead">
+<meta name="description" content="Montage vidéo">
+<meta property="og:description" content="Montage vidéo">
+<meta name="twitter:description" content="Montage vidéo">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
+<meta property="og:image" content="https://mekeirish.github.io/Fingerlead/icon.png">
+<meta name="twitter:image" content="https://mekeirish.github.io/Fingerlead/icon.png">
+<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://mekeirish.github.io/Fingerlead/">
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash-1242x2208.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash-640x1136.png">
+</head>
+<body>
+<h1>🎯 Zoom Doigt</h1>
+<label class="btn" for="fichier">📁 Choisir une vidéo</label>
+<input type="file" id="fichier" accept="video/*">
+<div id="apercu">
+  <video id="video" playsinline webkit-playsinline preload="auto"></video>
+  <div id="cadre-apercu" hidden></div>
+</div>
+<div class="choix">
+  <label>Zone
+    <select id="format">
+      <option value="9:16">9:16</option>
+      <option value="4:5">4:5</option>
+      <option value="1:1">Carré 1:1</option>
+      <option value="16:9">16:9</option>
+      <option value="quart">Quart d'écran</option>
+      <option value="perso">Personnalisé</option>
+    </select>
+  </label>
+  <label>Enregistrement
+    <select id="vitesse">
+      <option value="1">Normal</option>
+      <option value="0.5">Ralenti ×0,5</option>
+    </select>
+  </label>
+</div>
+<div class="row" id="ligne-taille"><span>Taille</span><input type="range" id="taille" min="30" max="100" value="100"></div>
+<div class="row" id="ligne-largeur" hidden><span>Largeur</span><input type="range" id="largeur" min="20" max="100" value="50"></div>
+<div class="row" id="ligne-hauteur" hidden><span>Hauteur</span><input type="range" id="hauteur" min="20" max="100" value="50"></div>
+<button class="btn rec" id="enregistrer" disabled>⏺ Enregistrer le parcours</button>
+<button class="btn play" id="lire" disabled>▶ Lire avec le zoom</button>
+<button class="btn" id="exporter" disabled>💾 Exporter la vidéo zoomée</button>
+<div id="resultat" hidden>
+  <video id="sortie" playsinline controls></video>
+  <a class="btn play" id="telecharger">⬇ Télécharger</a>
+  <button class="btn" id="partager" hidden>📤 Partager</button>
+</div>
+<div id="correction" hidden>
+  <input type="range" id="debut" min="0" max="0" step="0.1" value="0">
+  <button class="btn" id="corriger">✏️ Corriger à partir de 0,0 s</button>
+</div>
+<div class="row"><span>Lissage</span><input type="range" id="lissage" min="0" max="100" value="60"></div>
+<button class="btn" id="effacer" disabled>🗑 Effacer le parcours</button>
+<div id="info">Choisis une vidéo pour commencer.</div>
+<div id="scene">
+  <canvas id="toile"></canvas>
+  <button class="hud" id="quitter">✕</button>
+  <button class="hud" id="pause">⏸</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const video = $('video'), toile = $('toile'), ctx = toile.getContext('2d'), scene = $('scene');
+let cle = '';                 // identifiant de la vidéo pour la sauvegarde
+let parcours = [];            // [temps, x, y] avec x et y entre 0 et 1
+let piste = [];               // parcours lissé, 30 points par seconde
+let mode = null;              // 'enr' ou 'lecture'
+let doigt = {x: .5, y: .5};
+let minuteur = null, boucle = null, session = 0;
+const FPS = 30;
+let debutZone = {x: .5, y: .5},   // centre de la zone au départ
+  ancien = [],                    // parcours d'avant une correction
+  enregistreur = null, audio = null, verrou = null, urlSortie = '', fichierSortie = null;
+
+$('fichier').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (video.src) URL.revokeObjectURL(video.src);
+  cle = 'zoomdoigt:' + f.name + ':' + f.size;
+  video.src = URL.createObjectURL(f);
+  charger();
+  $('resultat').hidden = true;
+  $('debut').value = 0;
+  majBoutons();
+};
+// Retrouve le parcours, la zone et le départ de cette vidéo
+function charger() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(cle)); } catch (_) {}
+  parcours = Array.isArray(d) ? d : (d && d.points) || [];
+  debutZone = (d && d.debut) || {x: .5, y: .5};
+  if (d && d.zone) {
+    ['format', 'taille', 'largeur', 'hauteur'].forEach(id => { $(id).value = d.zone[id]; });
+  }
+  afficherReglages();
+}
+function sauver() {
+  const zone = {};
+  ['format', 'taille', 'largeur', 'hauteur'].forEach(id => { zone[id] = $(id).value; });
+  try { localStorage.setItem(cle, JSON.stringify({zone, debut: debutZone, points: parcours})); }
+  catch (_) { alert('Mémoire pleine : le parcours reste disponible jusqu\'à la fermeture.'); }
+}
+function afficherReglages() {
+  const f = $('format').value;
+  $('ligne-taille').hidden = f === 'perso' || f === 'quart';
+  $('ligne-largeur').hidden = f !== 'perso';
+  $('ligne-hauteur').hidden = f !== 'perso';
+}
+// Dessine la zone de départ par-dessus l'aperçu
+function placerApercu() {
+  const cadre = $('cadre-apercu');
+  cadre.hidden = !video.videoWidth;
+  if (!video.videoWidth) return;
+  const k = Math.min(video.clientWidth / video.videoWidth, video.clientHeight / video.videoHeight);
+  const w = video.videoWidth * k, h = video.videoHeight * k;
+  const z = zoneZoom(debutZone.x, debutZone.y);
+  cadre.style.left = (video.clientWidth - w) / 2 + z.x * w + 'px';
+  cadre.style.top = (video.clientHeight - h) / 2 + z.y * h + 'px';
+  cadre.style.width = z.w * w + 'px';
+  cadre.style.height = z.h * h + 'px';
+}
+// Toucher ou glisser sur l'aperçu pour placer la zone de départ
+function choisirDepart(e) {
+  if (!video.videoWidth || (e.type === 'pointermove' && !e.buttons)) return;
+  const boite = video.getBoundingClientRect();
+  const k = Math.min(boite.width / video.videoWidth, boite.height / video.videoHeight);
+  const w = video.videoWidth * k, h = video.videoHeight * k;
+  const z = zoneZoom((e.clientX - boite.left - (boite.width - w) / 2) / w,
+    (e.clientY - boite.top - (boite.height - h) / 2) / h);
+  debutZone = {x: z.x + z.w / 2, y: z.y + z.h / 2};
+  placerApercu();
+}
+function changerZone() {
+  afficherReglages();
+  if (!video.videoWidth) return;
+  placerApercu();
+  if (parcours.length) sauver();
+}
+video.onloadedmetadata = () => { video.currentTime = .001; majBoutons(); };
+video.onerror = () => { $('info').textContent = 'Ce format de vidéo ne peut pas être lu par ton navigateur.'; };
+
+function majBoutons() {
+  const pret = video.videoWidth > 0;
+  $('enregistrer').disabled = !pret;
+  $('lire').disabled = !pret || !parcours.length;
+  $('exporter').disabled = !pret || !parcours.length;
+  $('effacer').disabled = !parcours.length;
+  $('correction').hidden = !pret || !parcours.length;
+  placerApercu();
+  if (!pret) return;
+  $('debut').max = Math.min(video.duration, parcours.length ? parcours[parcours.length - 1][0] : 0).toFixed(1);
+  texteCorrection();
+  $('info').textContent = parcours.length
+    ? 'Parcours enregistré : ' + parcours[parcours.length - 1][0].toFixed(1) + ' s sur ' + video.duration.toFixed(1) + ' s.'
+    : 'Place la zone de départ sur l\'aperçu, puis enregistre.';
+}
+function texteCorrection() {
+  $('corriger').textContent = '✏️ Corriger à partir de ' + (+$('debut').value).toFixed(1).replace('.', ',') + ' s';
+}
+
+const borne = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Proportions de l'image de sortie : celles de la zone choisie
+function proportions() {
+  const t = tailleZone();
+  return (t.w * video.videoWidth) / (t.h * video.videoHeight);
+}
+// Taille fixe de la zone, en parts de la largeur et de la hauteur de la vidéo
+function tailleZone() {
+  const f = $('format').value;
+  if (f === 'quart') return {w: .5, h: .5};
+  if (f === 'perso') return {w: $('largeur').value / 100, h: $('hauteur').value / 100};
+  const [a, b] = f.split(':').map(Number);
+  const rv = video.videoWidth / video.videoHeight, k = $('taille').value / 100;
+  return {w: Math.min(1, a / b / rv) * k, h: Math.min(1, rv / (a / b)) * k};
+}
+// Zone occupée sur la toile par une image de ces proportions (sans déformation)
+function cadreVideo(ratio = video.videoWidth / video.videoHeight) {
+  const W = toile.width, H = toile.height;
+  const w = Math.min(W, H * ratio), h = w / ratio;
+  return {x: (W - w) / 2, y: (H - h) / 2, w, h};
+}
+// Zone centrée sur (x, y), sans sortir de l'image
+function zoneZoom(x, y) {
+  const {w, h} = tailleZone();
+  return {x: borne(x - w / 2, 0, 1 - w), y: borne(y - h / 2, 0, 1 - h), w, h};
+}
+
+function redimensionner() {
+  const r = window.devicePixelRatio || 1;
+  toile.width = scene.clientWidth * r;
+  toile.height = scene.clientHeight * r;
+}
+window.addEventListener('resize', () => {
+  if (!mode) placerApercu();
+  else if (mode !== 'export') redimensionner();
+});
+
+// Le doigt est le centre de la zone ; près des bords la zone s'arrête
+function suivreDoigt(e) {
+  if (mode !== 'enr' || e.target !== toile || !e.isPrimary) return;
+  const c = cadreVideo(), r = window.devicePixelRatio || 1;
+  const z = zoneZoom((e.clientX * r - c.x) / c.w, (e.clientY * r - c.y) / c.h);
+  doigt.x = z.x + z.w / 2;
+  doigt.y = z.y + z.h / 2;
+}
+scene.addEventListener('pointerdown', suivreDoigt);
+scene.addEventListener('pointermove', suivreDoigt);
+scene.addEventListener('contextmenu', e => e.preventDefault());
+
+// Applique un filtre dans les deux sens du temps : aucun retard, la caméra anticipe
+function allerRetour(valeurs, filtre) {
+  const aller = filtre(valeurs);
+  const retour = filtre([...valeurs].reverse()).reverse();
+  return aller.map((v, i) => (v + retour[i]) / 2);
+}
+// Ignore les petits tremblements du doigt
+function zoneMorte(marge) {
+  return valeurs => {
+    let p = valeurs[0];
+    return valeurs.map(v => (p = borne(p, v - marge, v + marge)));
+  };
+}
+// Un saut brusque devient un déplacement progressif
+function limiteVitesse(pas) {
+  return valeurs => {
+    let p = valeurs[0];
+    return valeurs.map(v => (p += borne(v - p, -pas, pas)));
+  };
+}
+// Moyenne pondérée centrée : départs et arrêts en douceur
+function adoucir(valeurs, sigma) {
+  const R = Math.ceil(sigma * 3);
+  if (!R) return valeurs;
+  const poids = [];
+  for (let d = -R; d <= R; d++) poids.push(Math.exp(-d * d / (2 * sigma * sigma)));
+  return valeurs.map((_, i) => {
+    let somme = 0, total = 0;
+    for (let d = -R; d <= R; d++) {
+      const g = poids[d + R];
+      somme += valeurs[borne(i + d, 0, valeurs.length - 1)] * g;
+      total += g;
+    }
+    return somme / total;
+  });
+}
+// Caméra virtuelle sur un axe : tremblements, puis vitesse, puis douceur
+function filmer(valeurs, force) {
+  if (!force) return valeurs;
+  const stable = allerRetour(valeurs, zoneMorte(.012 * force));
+  const vitesseMax = 1.2 - .95 * force;       // part de l'image par seconde
+  const calme = allerRetour(stable, limiteVitesse(vitesseMax / FPS));
+  return adoucir(adoucir(calme, .3 * force * FPS), .2 * force * FPS);
+}
+function preparerPiste() {
+  const fin = parcours[parcours.length - 1][0];
+  const bx = [], by = [];
+  let j = 0;
+  for (let i = 0; i <= Math.ceil(fin * FPS); i++) {
+    const t = i / FPS;
+    while (j < parcours.length - 2 && parcours[j + 1][0] < t) j++;
+    const a = parcours[j], b = parcours[j + 1] || a;
+    const k = b[0] > a[0] ? borne((t - a[0]) / (b[0] - a[0]), 0, 1) : 0;
+    bx.push(a[1] + (b[1] - a[1]) * k);
+    by.push(a[2] + (b[2] - a[2]) * k);
+  }
+  const force = $('lissage').value / 100;
+  const x = filmer(bx, force), y = filmer(by, force);
+  // La lecture part exactement de la zone de départ, puis rejoint le parcours
+  piste = x.map((v, i) => {
+    const k = borne(i / FPS, 0, 1), d = k * k * (3 - 2 * k);
+    return [debutZone.x + (v - debutZone.x) * d, debutZone.y + (y[i] - debutZone.y) * d];
+  });
+}
+
+function position(t) {
+  const f = borne(t * FPS, 0, piste.length - 1);
+  const i = Math.floor(f), a = piste[i], b = piste[i + 1] || a, k = f - i;
+  return {x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k};
+}
+let horloge = {t: 0, avant: 0};
+// Temps de lecture continu, pour que la caméra avance à chaque rafraîchissement d'écran
+function tempsLisse() {
+  const maintenant = performance.now();
+  const dt = (maintenant - horloge.avant) / 1000;
+  horloge.avant = maintenant;
+  const reel = video.currentTime;
+  if (video.paused || video.seeking || dt > .25) return (horloge.t = reel);
+  horloge.t += dt * video.playbackRate;
+  const ecart = reel - horloge.t;
+  if (Math.abs(ecart) > .25) horloge.t = reel;
+  else horloge.t += ecart * .05;
+  return horloge.t;
+}
+// Agrandissement avec renforcement de la netteté (carte graphique)
+function creerNettete() {
+  const surface = document.createElement('canvas');
+  const gl = surface.getContext('webgl', {alpha: false, antialias: false});
+  if (!gl) return null;
+  const compiler = (type, source) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    return s;
+  };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compiler(gl.VERTEX_SHADER, `
+    attribute vec2 p;
+    uniform vec4 zone;
+    varying vec2 uv;
+    void main() {
+      uv = zone.xy + vec2(p.x * .5 + .5, .5 - p.y * .5) * zone.zw;
+      gl_Position = vec4(p, 0., 1.);
+    }`));
+  gl.attachShader(prog, compiler(gl.FRAGMENT_SHADER, `
+    precision mediump float;
+    uniform sampler2D image;
+    uniform vec2 texel;
+    varying vec2 uv;
+    void main() {
+      vec3 c = texture2D(image, uv).rgb;
+      vec3 n = texture2D(image, uv - vec2(0., texel.y)).rgb;
+      vec3 s = texture2D(image, uv + vec2(0., texel.y)).rgb;
+      vec3 o = texture2D(image, uv - vec2(texel.x, 0.)).rgb;
+      vec3 e = texture2D(image, uv + vec2(texel.x, 0.)).rgb;
+      vec3 mini = min(c, min(min(n, s), min(o, e)));
+      vec3 maxi = max(c, max(max(n, s), max(o, e)));
+      vec3 r = c + (4. * c - n - s - o - e) * .22;
+      gl_FragColor = vec4(clamp(r, mini, maxi), 1.);
+    }`));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const p = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(p);
+  gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const zone = gl.getUniformLocation(prog, 'zone');
+  const texel = gl.getUniformLocation(prog, 'texel');
+  const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+
+  // r : zone zoomée {x, y, w, h}, entre 0 et 1
+  return (r, largeur, hauteur) => {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (gl.isContextLost() || vw > max || vh > max || video.readyState < 2) return null;
+    const w = Math.round(largeur), h = Math.round(hauteur);
+    if (surface.width !== w || surface.height !== h) {
+      surface.width = w;
+      surface.height = h;
+      gl.viewport(0, 0, w, h);
+    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
+    gl.uniform4f(zone, r.x, r.y, r.w, r.h);
+    gl.uniform2f(texel, 1 / vw, 1 / vh);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return surface;
+  };
+}
+const net = creerNettete();
+
+function dessiner() {
+  if (!mode) return;
+  boucle = requestAnimationFrame(dessiner);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, toile.width, toile.height);
+  if (minuteur) return;                       // écran noir de 2 secondes
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  if (mode !== 'enr') {                       // lecture ou export
+    const c = cadreVideo(proportions());
+    const p = position(tempsLisse());
+    const r = zoneZoom(p.x, p.y);
+    const image = net && net(r, c.w, c.h);
+    if (image) ctx.drawImage(image, c.x, c.y, c.w, c.h);
+    else ctx.drawImage(video, r.x * video.videoWidth, r.y * video.videoHeight,
+      r.w * video.videoWidth, r.h * video.videoHeight, c.x, c.y, c.w, c.h);
+    return;
+  }
+  const c = cadreVideo();
+  ctx.drawImage(video, c.x, c.y, c.w, c.h);
+  noter();
+  // Quadrillage en 4, presque transparent
+  ctx.strokeStyle = 'rgba(255,255,255,.18)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(c.x + c.w / 2, c.y); ctx.lineTo(c.x + c.w / 2, c.y + c.h);
+  ctx.moveTo(c.x, c.y + c.h / 2); ctx.lineTo(c.x + c.w, c.y + c.h / 2);
+  ctx.stroke();
+  // Zone qui suit le doigt
+  const r = zoneZoom(doigt.x, doigt.y);
+  const x = c.x + r.x * c.w, y = c.y + r.y * c.h;
+  ctx.fillStyle = 'rgba(255,255,255,.08)';
+  ctx.fillRect(x, y, r.w * c.w, r.h * c.h);
+  ctx.strokeStyle = 'rgba(255,255,255,.75)';
+  ctx.strokeRect(x, y, r.w * c.w, r.h * c.h);
+}
+
+function noter() {
+  if (video.paused) return;
+  const t = video.currentTime, dernier = parcours[parcours.length - 1];
+  if (dernier && t - dernier[0] < 1 / FPS) return;
+  parcours.push([+t.toFixed(3), +doigt.x.toFixed(4), +doigt.y.toFixed(4)]);
+}
+
+async function ouvrir(nouveauMode, depart = 0) {
+  const moi = ++session;
+  ancien = [];
+  if (nouveauMode === 'enr') {
+    if (depart > 0) {
+      // Correction : on repart de la position de ce moment
+      ancien = parcours;
+      parcours = ancien.filter(p => p[0] < depart);
+      const p = parcours[parcours.length - 1] || ancien[0];
+      doigt = {x: p[1], y: p[2]};
+    } else {
+      if (parcours.length && !confirm('Remplacer le parcours déjà enregistré ?')) return;
+      parcours = [];
+      doigt = {...debutZone};
+    }
+  } else {
+    preparerPiste();
+  }
+  mode = nouveauMode;
+  video.pause();
+  video.playbackRate = mode === 'enr' ? +$('vitesse').value : 1;
+  video.currentTime = depart;
+  scene.classList.add('on');
+  $('pause').textContent = '⏸';
+  if (audio) audio.contexte.resume();
+  if (mode === 'export') preparerExport();
+  minuteur = setTimeout(() => {
+    minuteur = null;
+    video.currentTime = depart;
+    video.play()
+      .then(() => { if (enregistreur && enregistreur.state === 'inactive') enregistreur.start(1000); })
+      .catch(() => { $('pause').textContent = '▶'; });
+  }, 2000);
+  // Débloque la lecture avec le son pendant que le clic est encore actif
+  video.play().then(() => { if (minuteur && moi === session) video.pause(); }).catch(() => {});
+  garderEcran();
+  try {
+    await scene.requestFullscreen();
+    const large = mode === 'enr' ? video.videoWidth > video.videoHeight : proportions() > 1;
+    await screen.orientation.lock(large ? 'landscape' : 'portrait');
+  } catch (_) {}
+  if (moi !== session) return;
+  if (mode !== 'export') redimensionner();
+  cancelAnimationFrame(boucle);
+  dessiner();
+}
+// Prépare la toile en haute définition et l'enregistreur (image + son)
+function preparerExport() {
+  const ratio = proportions();
+  const cote = Math.min(1920, Math.max(video.videoWidth, video.videoHeight));
+  toile.width = Math.round(cote * Math.min(1, ratio) / 2) * 2;
+  toile.height = Math.round(cote * Math.min(1, 1 / ratio) / 2) * 2;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, toile.width, toile.height);
+  const flux = toile.captureStream(30);
+  try {
+    if (!audio) {
+      const contexte = new (window.AudioContext || window.webkitAudioContext)();
+      const source = contexte.createMediaElementSource(video);
+      const sortie = contexte.createMediaStreamDestination();
+      source.connect(contexte.destination);
+      source.connect(sortie);
+      audio = {contexte, sortie};
+    }
+    audio.contexte.resume();
+    audio.sortie.stream.getAudioTracks().forEach(piste => flux.addTrack(piste));
+  } catch (_) {
+    alert('Le son ne peut pas être ajouté sur ce navigateur : la vidéo sera muette.');
+  }
+  const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2',
+    'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
+    .find(t => MediaRecorder.isTypeSupported(t));
+  const morceaux = [];
+  enregistreur = new MediaRecorder(flux, {mimeType: type, videoBitsPerSecond: 12000000});
+  enregistreur.ondataavailable = e => { if (e.data.size) morceaux.push(e.data); };
+  enregistreur.onstop = () => {
+    if (!enregistreur || !enregistreur.complet) { enregistreur = null; return; }
+    enregistreur = null;
+    montrerResultat(new Blob(morceaux, {type: type.split(';')[0]}));
+  };
+}
+function montrerResultat(blob) {
+  const nom = 'zoom-doigt.' + (blob.type.includes('mp4') ? 'mp4' : 'webm');
+  if (urlSortie) URL.revokeObjectURL(urlSortie);
+  urlSortie = URL.createObjectURL(blob);
+  fichierSortie = new File([blob], nom, {type: blob.type});
+  $('sortie').src = urlSortie;
+  $('telecharger').href = urlSortie;
+  $('telecharger').download = nom;
+  $('partager').hidden = !(navigator.canShare && navigator.canShare({files: [fichierSortie]}));
+  $('resultat').hidden = false;
+  $('resultat').scrollIntoView({behavior: 'smooth'});
+}
+// Empêche l'écran de s'éteindre pendant le travail
+async function garderEcran() {
+  try { verrou = await navigator.wakeLock.request('screen'); } catch (_) {}
+}
+
+function fermer(complet = false) {
+  if (!mode) return;
+  session++;
+  clearTimeout(minuteur); minuteur = null;
+  cancelAnimationFrame(boucle);
+  video.pause();
+  if (enregistreur) {
+    enregistreur.complet = complet === true;
+    if (enregistreur.state !== 'inactive') enregistreur.stop();
+    else enregistreur = null;
+  }
+  if (mode === 'enr') {
+    // Correction : on garde la suite de l'ancien parcours après le passage refait
+    if (ancien.length) {
+      const refait = parcours.length ? parcours[parcours.length - 1][0] : 0;
+      const nouveau = refait > +$('debut').value;
+      parcours = nouveau ? parcours.concat(ancien.filter(p => p[0] > refait + .5)) : ancien;
+      ancien = [];
+    }
+    if (parcours.length) sauver();
+  }
+  mode = null;
+  scene.classList.remove('on');
+  if (verrou) { verrou.release().catch(() => {}); verrou = null; }
+  try { screen.orientation.unlock(); } catch (_) {}
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  video.playbackRate = 1;
+  video.currentTime = 0;
+  majBoutons();
+}
+
+$('enregistrer').onclick = () => ouvrir('enr');
+$('lire').onclick = () => ouvrir('lecture');
+$('quitter').onclick = () => fermer();
+$('exporter').onclick = () => {
+  if (!window.MediaRecorder || !toile.captureStream) {
+    alert('Ton navigateur ne permet pas l\'export. Essaie avec Chrome.');
+    return;
+  }
+  ouvrir('export');
+};
+$('corriger').onclick = () => ouvrir('enr', +$('debut').value);
+$('debut').oninput = () => {
+  video.currentTime = +$('debut').value;
+  texteCorrection();
+};
+$('partager').onclick = () => navigator.share({files: [fichierSortie]}).catch(() => {});
+['format', 'taille', 'largeur', 'hauteur'].forEach(id => { $(id).oninput = changerZone; });
+$('apercu').onpointerdown = choisirDepart;
+$('apercu').onpointermove = choisirDepart;
+$('apercu').onpointerup = () => { if (parcours.length) sauver(); };
+$('pause').onclick = () => {
+  if (minuteur) return;
+  if (video.paused) {
+    if (audio) audio.contexte.resume();
+    video.play().then(() => {
+      if (!enregistreur) return;
+      if (enregistreur.state === 'paused') enregistreur.resume();
+      else if (enregistreur.state === 'inactive') enregistreur.start(1000);
+    });
+    $('pause').textContent = '⏸';
+  } else {
+    video.pause();
+    if (enregistreur && enregistreur.state === 'recording') enregistreur.pause();
+    $('pause').textContent = '▶';
+  }
+};
+$('effacer').onclick = () => {
+  if (!confirm('Effacer le parcours ?')) return;
+  parcours = [];
+  localStorage.removeItem(cle);
+  majBoutons();
+};
+video.onended = () => { if (mode) fermer(true); };
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && mode) fermer();
+  else if (mode && mode !== 'export') redimensionner();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mode && !video.paused) $('pause').click();
+});
+</script>
+<!-- mastercode:modules:start -->
+<script>
+if ('serviceWorker' in navigator) {
+window.addEventListener('load',()=>{
+navigator.serviceWorker.register('./sw.js').catch(err=>console.error(err));
+});
+}
+</script>
+
+<style id="mastercode-native-style">
+html{
+  touch-action:manipulation;
+  overscroll-behavior:none;
+}
+body{
+  overscroll-behavior:none;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+input,textarea,[contenteditable="true"]{
+  -webkit-user-select:text;
+  user-select:text;
+}
+</style>
+<script>
+(function(){
+  document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, { passive:false });
+  document.addEventListener('contextmenu', function(e){
+    var t = e.target;
+    if(t && t.closest && t.closest('input,textarea,[contenteditable="true"]')) return;
+    e.preventDefault();
+  });
+})();
+</script>
+    
+
+<script>
+(function(){
+  if(!('wakeLock' in navigator)) return;
+  var lock = null;
+  async function acquire(){
+    try{
+      lock = await navigator.wakeLock.request('screen');
+      lock.addEventListener('release', function(){ lock = null; });
+    }catch(e){}
+  }
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible' && !lock) acquire();
+  });
+  document.addEventListener('pointerdown', function(){ if(!lock) acquire(); }, { once:true });
+  acquire();
+})();
+</script>
+    
+
+<style id="mastercode-update-style">
+#mastercode-update{
+  position:fixed;
+  top:calc(44px + env(safe-area-inset-top, 0px));
+  left:50%;
+  transform:translate(-50%,-300%);
+  z-index:2147483100;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  max-width:calc(100% - 24px);
+  padding:7px 8px 7px 14px;
+  border-radius:999px;
+  background:rgba(17,19,25,.96);
+  border:1px solid rgba(232,184,76,.4);
+  box-shadow:0 8px 28px rgba(0,0,0,.4);
+  color:#f3d58f;
+  font:600 11px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  transition:transform .3s ease;
+}
+#mastercode-update.show{
+  transform:translate(-50%,0);
+}
+#mastercode-update button{
+  border:0;
+  border-radius:999px;
+  padding:7px 12px;
+  background:linear-gradient(135deg,#f5d88f,#e8b84c);
+  color:#17130a;
+  font:800 10px/1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  letter-spacing:.05em;
+  cursor:pointer;
+}
+</style>
+<div id="mastercode-update">
+  <span>Nouvelle version disponible</span>
+  <button type="button" id="mastercode-update-btn">RECHARGER</button>
+</div>
+<script>
+(function(){
+  if(!('serviceWorker' in navigator)) return;
+  var el = document.getElementById('mastercode-update');
+  var btn = document.getElementById('mastercode-update-btn');
+  if(!el || !btn) return;
+  function beep(notes){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      var ctx = window.__mcAudio || (window.__mcAudio = new AC());
+      if(ctx.state === 'suspended') ctx.resume().catch(function(){});
+      var t0 = ctx.currentTime + .01;
+      notes.forEach(function(freq, i){
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        var t = t0 + i * .12;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(.08, t + .015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + .3);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + .32);
+      });
+    }catch(e){}
+  }
+  document.addEventListener('pointerdown', function(){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      var ctx = window.__mcAudio || (window.__mcAudio = new AC());
+      if(ctx.state === 'suspended') ctx.resume().catch(function(){});
+    }catch(e){}
+  }, { once:true });
+  var had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if(had){
+      el.classList.add('show');
+      beep([523.25, 783.99]);
+    }
+    had = true;
+  });
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState !== 'visible') return;
+    navigator.serviceWorker.getRegistration().then(function(r){
+      if(r) r.update().catch(function(){});
+    }).catch(function(){});
+  });
+  btn.addEventListener('click', function(){ location.reload(); });
+})();
+</script>
+    
+
+<script>
+(function(){
+  if(!navigator.vibrate) return;
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('button,[role="button"],a,input[type="button"],input[type="submit"]') : null;
+    if(t) navigator.vibrate(8);
+  }, true);
+})();
+</script>
+    
+
+<script>
+(function(){
+  var DARK = '#111419';
+  var LIGHT = '#ffffff';
+  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+  function apply(){
+    var tag = document.querySelector('meta[name="theme-color"]');
+    if(!tag){
+      tag = document.createElement('meta');
+      tag.setAttribute('name', 'theme-color');
+      document.head.appendChild(tag);
+    }
+    tag.setAttribute('content', mq.matches ? DARK : LIGHT);
+  }
+  apply();
+  if(mq.addEventListener) mq.addEventListener('change', apply);
+})();
+</script>
+    
+
+<style id="mastercode-install-style">
+#mastercode-install{
+  position:fixed;
+  left:16px;
+  right:16px;
+  bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index:2147483000;
+  width:auto;
+  max-width:460px;
+  margin:0 auto;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+#mastercode-install[hidden],
+#mastercode-install-panel[hidden]{
+  display:none!important;
+}
+#mastercode-install-button{
+  width:100%;
+  min-height:54px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:11px;
+  padding:13px 20px;
+  border:1px solid rgba(255,224,155,.5);
+  border-radius:17px;
+  color:#17130a;
+  background:linear-gradient(135deg,#f5d88f 0%,#e8b84c 48%,#d6a23a 100%);
+  box-shadow:0 9px 30px rgba(0,0,0,.3),0 0 24px rgba(232,184,76,.16);
+  font-size:13px;
+  font-weight:850;
+  letter-spacing:.045em;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .15s ease,filter .15s ease;
+}
+#mastercode-install-button:active{
+  transform:scale(.98);
+  filter:brightness(.95);
+}
+#mastercode-install-button svg{
+  width:21px;
+  height:21px;
+  flex-shrink:0;
+}
+#mastercode-install-panel{
+  margin-bottom:10px;
+  padding:17px;
+  color:#f8fafc;
+  background:rgba(17,19,25,.97);
+  border:1px solid rgba(232,184,76,.3);
+  border-radius:18px;
+  box-shadow:0 14px 45px rgba(0,0,0,.48);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+#mastercode-install-panel .mc-install-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:12px;
+  color:#f3d58f;
+  font-size:14px;
+  font-weight:850;
+}
+#mastercode-install-panel .mc-install-close{
+  width:30px;
+  height:30px;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:9px;
+  color:#cbd5e1;
+  background:rgba(255,255,255,.06);
+  font-size:19px;
+  cursor:pointer;
+}
+#mastercode-install-panel .mc-install-step{
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  margin-top:12px;
+  color:#cbd5e1;
+  font-size:12px;
+  line-height:1.55;
+}
+#mastercode-install-panel .mc-install-number{
+  width:25px;
+  height:25px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  border-radius:8px;
+  color:#e8b84c;
+  background:rgba(232,184,76,.12);
+  font-size:11px;
+  font-weight:900;
+}
+#mastercode-install-panel strong{
+  color:#fff;
+}
+#mastercode-install-panel .mc-install-note{
+  margin-top:13px;
+  padding-top:11px;
+  border-top:1px solid rgba(255,255,255,.08);
+  color:#94a3b8;
+  font-size:10px;
+  line-height:1.5;
+}
+@media(min-width:700px){
+  #mastercode-install{
+    bottom:24px;
+  }
+}
+</style>
+
+<div id="mastercode-install" hidden>
+  <div id="mastercode-install-panel" hidden>
+    <div class="mc-install-title">
+      <span>Installer sur votre téléphone</span>
+      <button type="button" class="mc-install-close" id="mastercode-install-close" aria-label="Fermer">×</button>
+    </div>
+    <div class="mc-install-step">
+      <span class="mc-install-number">1</span>
+      <span>Appuyez sur le bouton <strong>Partager</strong> de Safari.</span>
+    </div>
+    <div class="mc-install-step">
+      <span class="mc-install-number">2</span>
+      <span>Faites défiler les options et choisissez <strong>Sur l’écran d’accueil</strong>.</span>
+    </div>
+    <div class="mc-install-step">
+      <span class="mc-install-number">3</span>
+      <span>Appuyez sur <strong>Ajouter</strong> pour installer l’application.</span>
+    </div>
+    <div class="mc-install-note">L’application sera accessible directement depuis l’écran d’accueil de votre iPhone.</div>
+  </div>
+
+  <button type="button" id="mastercode-install-button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="4" y="3" width="16" height="18" rx="3"/>
+      <path d="M12 8v8M8.5 12.5 12 16l3.5-3.5"/>
+    </svg>
+    <span>INSTALLER L’APPLICATION</span>
+  </button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  const root = document.getElementById('mastercode-install');
+  const button = document.getElementById('mastercode-install-button');
+  const panel = document.getElementById('mastercode-install-panel');
+  const close = document.getElementById('mastercode-install-close');
+
+  if(!root || !button || !panel) return;
+
+  const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+
+  if(standalone) return;
+
+  const ua = navigator.userAgent || '';
+  const isIOS = /iphone|ipad|ipod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  let deferredPrompt = null;
+
+  if(isIOS){
+    root.hidden = false;
+  }
+
+  window.addEventListener('beforeinstallprompt', function(event){
+    event.preventDefault();
+    deferredPrompt = event;
+    root.hidden = false;
+    panel.hidden = true;
+  });
+
+  button.addEventListener('click', async function(){
+    if(deferredPrompt){
+      const promptEvent = deferredPrompt;
+      deferredPrompt = null;
+
+      try{
+        await promptEvent.prompt();
+        const result = await promptEvent.userChoice;
+
+        if(result && result.outcome === 'accepted'){
+          root.hidden = true;
+          panel.hidden = true;
+        }
+      }catch(error){
+        console.error('Installation PWA:', error);
+      }
+      return;
+    }
+
+    if(isIOS){
+      panel.hidden = !panel.hidden;
+    }
+  });
+
+  if(close){
+    close.addEventListener('click', function(){
+      panel.hidden = true;
+    });
+  }
+
+  window.addEventListener('appinstalled', function(){
+    root.hidden = true;
+    panel.hidden = true;
+    deferredPrompt = null;
+  });
+})();
+</script>
+    
+</body>
+</html>
