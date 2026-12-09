@@ -1,5 +1,5 @@
 const PREFIX="Fingerlead-";
-const CACHE="Fingerlead-v1796846118152";
+const CACHE="Fingerlead-v1796846940109";
 const ASSETS=['./','./index.html','./manifest.json','./icon.png','./icon-192.png'];
 self.addEventListener('install',e=>{
 self.skipWaiting();
