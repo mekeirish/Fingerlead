@@ -73,6 +73,9 @@ video{width:100%;max-height:50vh;background:#000;border-radius:18px;display:bloc
 #correction input{width:100%}
 #resultat video{max-height:40vh}
 a.btn{text-decoration:none}
+#ligne-duree{order:3}
+#duree{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid #2b3341;border-radius:12px;background:#1d232e;color:#fff;font-size:15px;font-weight:600}
+#terminer{left:50%;transform:translateX(-50%);width:auto;height:44px;padding:0 20px;border-radius:22px;background:rgba(217,45,74,.88);font-size:15px;font-weight:700;opacity:.95}
 #rendu{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:radial-gradient(90% 55% at 50% 38%,#1c2c4f,transparent) #0b0e13;text-align:center}
 .anneau{position:relative;width:min(64vw,240px);aspect-ratio:1}
 .anneau svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
@@ -101,10 +104,10 @@ body>h1{grid-column:1}
 body>label.btn{grid-column:2;justify-self:end;width:auto;min-height:42px;padding:8px 16px;border-radius:21px;font-size:14px}
 .grand{display:none}
 #valider-format{margin-top:14px}
-body:has(#video:not([src]))>:is(#apercu,.choix,.row,button.btn){display:none}
-body:has(#video:not([src]))>label.btn{grid-column:1/-1;justify-self:stretch;min-height:300px;margin-top:6vh;padding:24px;border:2px dashed #3a5a8f;border-radius:28px;background:#141c2b}
-body:has(#video:not([src])) .grand{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:19px}
-body:has(#video:not([src])) .petit{display:none}
+body:has(#video:not([src]):not(.photo))>:is(#apercu,.choix,.row,button.btn){display:none}
+body:has(#video:not([src]):not(.photo))>label.btn{grid-column:1/-1;justify-self:stretch;min-height:300px;margin-top:6vh;padding:24px;border:2px dashed #3a5a8f;border-radius:28px;background:#141c2b}
+body:has(#video:not([src]):not(.photo)) .grand{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:19px}
+body:has(#video:not([src]):not(.photo)) .petit{display:none}
 .grand .ico{width:84px;height:84px;background:linear-gradient(135deg,#3d8bff,#8f6bff);font-size:38px}
 .grand small{font-size:13px;font-weight:400;color:#8f9aab}
 input[type=range]{-webkit-appearance:none;appearance:none;height:34px;background:transparent}
@@ -150,10 +153,10 @@ input[type=range]:disabled{opacity:.4}
 <body>
 <h1>🎯 Zoom Doigt</h1>
 <label class="btn" for="fichier">
-  <span class="grand"><span class="ico">🎬</span>Choisir une vidéo<small>Depuis ta galerie ou tes fichiers</small></span>
+  <span class="grand"><span class="ico">🎬</span>Choisir une vidéo ou une photo<small>Depuis ta galerie ou tes fichiers</small></span>
   <span class="petit">📁 Changer</span>
 </label>
-<input type="file" id="fichier" accept="video/*">
+<input type="file" id="fichier" accept="video/*,image/*">
 <div id="apercu">
   <video id="video" playsinline webkit-playsinline preload="auto"></video>
 <div id="cadre-apercu" hidden><i class="bande haut"></i><i class="bande bas"></i></div>
@@ -184,6 +187,18 @@ input[type=range]:disabled{opacity:.4}
 <div class="row" id="ligne-taille"><span>Taille</span><input type="range" id="taille" min="25" max="100" step="any" value="100"></div>
 <div class="row" id="ligne-largeur" hidden><span>Largeur</span><input type="range" id="largeur" min="20" max="100" step="any" value="50"></div>
 <div class="row" id="ligne-hauteur" hidden><span>Hauteur</span><input type="range" id="hauteur" min="20" max="100" step="any" value="50"></div>
+<div class="row" id="ligne-duree" hidden><span>Durée</span>
+  <select id="duree">
+    <option value="5">5 secondes</option>
+    <option value="8">8 secondes</option>
+    <option value="10" selected>10 secondes</option>
+    <option value="15">15 secondes</option>
+    <option value="20">20 secondes</option>
+    <option value="30">30 secondes</option>
+    <option value="45">45 secondes</option>
+    <option value="60">1 minute</option>
+  </select>
+</div>
 <button class="btn rec" id="enregistrer" disabled><span class="ico"><i class="point"></i></span>Enregistrer le parcours</button>
 <button class="btn play" id="lire" disabled><span class="ico">▶</span>Lire avec le zoom</button>
 <button class="btn" id="exporter" disabled><span class="ico">💾</span>Exporter la vidéo zoomée</button>
@@ -203,6 +218,7 @@ input[type=range]:disabled{opacity:.4}
   <canvas id="toile"></canvas>
   <button class="hud" id="quitter">✕</button>
   <button class="hud" id="pause">⏸</button>
+<button class="hud" id="terminer" hidden>⏹ Terminer</button>
 </div>
 <div id="modale" hidden>
   <div id="feuille">
@@ -296,7 +312,12 @@ $('fichier').onchange = e => {
   const f = e.target.files[0];
   if (!f) return;
   if (video.src) URL.revokeObjectURL(video.src);
+  libererPhoto();
   cle = 'zoomdoigt:' + f.name + ':' + f.size;
+  if (f.type.startsWith('image/')) {
+    chargerPhoto(f);            // la photo remplace la vidéo
+    return;
+  }
   video.src = URL.createObjectURL(f);
   charger();
   $('resultat').hidden = true;
@@ -448,7 +469,7 @@ function majModale() {
   $('note-verrou').hidden = !verrouillee();
   dessinerModele();
 }
-// Grand aperçu : la vraie image de la vidéo, cadrée comme à la lecture
+// Grand aperçu : la vraie image de la vidéo ou de la photo, cadrée comme à la lecture
 function dessinerModele() {
   const modele = $('modele');
   modele.hidden = !video.videoWidth;
@@ -458,7 +479,7 @@ function dessinerModele() {
   modele.width = Math.round(450 * ratio);
   const c2d = modele.getContext('2d');
   c2d.imageSmoothingQuality = 'high';
-  c2d.drawImage(video, r.x * video.videoWidth, r.y * video.videoHeight,
+  c2d.drawImage(sourceImage(), r.x * video.videoWidth, r.y * video.videoHeight,
     r.w * video.videoWidth, r.h * video.videoHeight, 0, 0, modele.width, modele.height);
   dessinerBandes(c2d, 0, 0, modele.width, modele.height);
 }
@@ -492,6 +513,8 @@ $('exporter').disabled = !pret || !parcours.length;
 $('effacer').disabled = !parcours.length;
 $('correction').hidden = !pret || !parcours.length;
 ['format', 'taille', 'largeur', 'hauteur'].forEach(id => { $(id).disabled = verrouillee(); });
+$('ligne-duree').hidden = !photo;
+$('duree').disabled = verrouillee();
 placerApercu();
 majModale();
 if (!pret) return;
@@ -643,7 +666,145 @@ function position(t) {
   const i = Math.floor(f), a = piste[i], b = piste[i + 1] || a, k = f - i;
   return {x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k};
 }
+// Ce que l'on dessine : la photo en pleine définition, ou l'image de la vidéo
+function sourceImage() {
+  return photo ? photo.image : video;
+}
+// Durée d'une photo : celle du parcours enregistré, sinon celle choisie
+function dureePhoto() {
+  if (mode === 'enr') return Math.max(+$('duree').value, ancien.length ? ancien[ancien.length - 1][0] : 0);
+  return parcours.length ? Math.max(1, parcours[parcours.length - 1][0]) : +$('duree').value;
+}
+function tempsPhoto() {
+  if (!horlogePhoto.actif) return horlogePhoto.base;
+  const ecoule = (performance.now() - horlogePhoto.depuis) / 1000 * video.playbackRate;
+  return Math.min(dureePhoto(), horlogePhoto.base + ecoule);
+}
+function placerPhoto(t) {
+  horlogePhoto.base = borne(+t || 0, 0, dureePhoto());
+  horlogePhoto.depuis = performance.now();
+}
+function lirePhoto() {
+  if (!horlogePhoto.actif) {
+    horlogePhoto.base = tempsPhoto();
+    horlogePhoto.depuis = performance.now();
+    horlogePhoto.actif = true;
+    surveillerPhoto();
+    setTimeout(() => { if (horlogePhoto.actif) video.dispatchEvent(new Event('playing')); }, 0);
+  }
+  return Promise.resolve();
+}
+function arreterPhoto() {
+  if (!horlogePhoto.actif) return;
+  horlogePhoto.base = tempsPhoto();
+  horlogePhoto.actif = false;
+  clearTimeout(horlogePhoto.minuteur);
+  video.dispatchEvent(new Event('pause'));
+}
+// Annonce la fin de la photo, comme une vidéo qui se termine
+function surveillerPhoto() {
+  clearTimeout(horlogePhoto.minuteur);
+  horlogePhoto.minuteur = setTimeout(() => {
+    if (!horlogePhoto.actif) return;
+    if (tempsPhoto() >= dureePhoto()) {
+      horlogePhoto.base = dureePhoto();
+      horlogePhoto.actif = false;
+      video.dispatchEvent(new Event('ended'));
+    } else {
+      surveillerPhoto();
+    }
+  }, 30);
+}
+// Fait réagir l'élément vidéo comme une vidéo quand une photo est chargée
+function preparerPhoto() {
+  const natif = nom => {
+    for (let p = Object.getPrototypeOf(video); p; p = Object.getPrototypeOf(p)) {
+      const d = Object.getOwnPropertyDescriptor(p, nom);
+      if (d) return d;
+    }
+  };
+  const remplacer = (nom, valeurPhoto, poserPhoto) => {
+    const d = natif(nom);
+    Object.defineProperty(video, nom, {
+      configurable: true,
+      get: () => (photo ? valeurPhoto() : d.get.call(video)),
+      set: d.set ? v => (photo && poserPhoto ? poserPhoto(v) : d.set.call(video, v)) : undefined
+    });
+  };
+  remplacer('videoWidth', () => photo.largeur);
+  remplacer('videoHeight', () => photo.hauteur);
+  remplacer('readyState', () => 4);
+  remplacer('seeking', () => false);
+  remplacer('duration', dureePhoto);
+  remplacer('paused', () => !horlogePhoto.actif);
+  remplacer('currentTime', tempsPhoto, placerPhoto);
+  const lire = video.play, arreter = video.pause;
+  video.play = () => (photo ? lirePhoto() : lire.call(video));
+  video.pause = () => (photo ? arreterPhoto() : arreter.call(video));
+}
+function libererPhoto() {
+  if (!photo) return;
+  clearTimeout(horlogePhoto.minuteur);
+  horlogePhoto.actif = false;
+  horlogePhoto.base = 0;
+  video.removeAttribute('poster');
+  video.classList.remove('photo');
+  URL.revokeObjectURL(photo.url);
+  photo.image.close();
+  if (photo.reduite !== photo.image) photo.reduite.close();
+  photo = null;
+  texPhoto = null;
+}
+// Charge une photo en pleine définition (orientation de l'appareil respectée)
+async function chargerPhoto(fichier) {
+  try {
+    video.removeAttribute('src');
+    video.load();
+    const image = await createImageBitmap(fichier, {imageOrientation: 'from-image'});
+    const echelle = Math.min(1, 2048 / Math.max(image.width, image.height));
+    const reduite = echelle < 1
+      ? await createImageBitmap(image, {resizeWidth: Math.round(image.width * echelle),
+        resizeHeight: Math.round(image.height * echelle), resizeQuality: 'high'})
+      : image;
+    photo = {image, reduite, url: URL.createObjectURL(fichier), largeur: image.width, hauteur: image.height};
+    horlogePhoto = {actif: false, base: 0, depuis: 0, minuteur: null};
+    video.poster = photo.url;
+    video.classList.add('photo');
+    charger();
+    $('resultat').hidden = true;
+    $('debut').value = 0;
+    majBoutons();
+  } catch (_) {
+    $('info').textContent = 'Cette photo ne peut pas être lue par ton navigateur.';
+  }
+}
+// Export : l'image terminée part vers le fichier vidéo
+function envoyerImage() {
+  if (enregistreur && enregistreur.image) enregistreur.image(toile, video.currentTime);
+  else if (imageExport) imageExport.requestFrame();
+}
+// Photo : barre de temps en haut et durée écoulée, pour savoir quand terminer
+function dessinerChrono() {
+  const r = window.devicePixelRatio || 1, duree = dureePhoto(), t = video.currentTime;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,.18)';
+  ctx.fillRect(0, 0, toile.width, 5 * r);
+  ctx.fillStyle = '#ff4d5e';
+  ctx.fillRect(0, 0, toile.width * Math.min(1, t / duree), 5 * r);
+  ctx.font = '600 ' + 14 * r + 'px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fillText(t.toFixed(1) + ' s / ' + duree.toFixed(0) + ' s', toile.width / 2, toile.height - 22 * r);
+  ctx.restore();
+}
 let horloge = {t: 0, avant: 0};
+let imageExport = null,   // piste vidéo de l'export, alimentée image par image
+  dernierRendu = -1,
+  photo = null,        // photo chargée à la place d'une vidéo : {image, reduite, url, largeur, hauteur}
+  texPhoto = null,       // photo déjà envoyée à la carte graphique
+  horlogePhoto = {actif: false, base: 0, depuis: 0, minuteur: null};   // temps qui s'écoule sur la photo
+let profilAvc = null,    // profil H.264 disponible dans ce navigateur, sinon null
+  aacOk = false;         // encodage AAC (son) disponible
 // Temps de lecture continu, pour que la caméra avance à chaque rafraîchissement d'écran
 function tempsLisse() {
   const maintenant = performance.now();
@@ -720,7 +881,10 @@ function creerNettete() {
       surface.height = h;
       gl.viewport(0, 0, w, h);
     }
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
+    if (!photo || texPhoto !== photo.image) {     // une photo n'est envoyée qu'une fois
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, sourceImage());
+      texPhoto = photo ? photo.image : null;
+    }
     gl.uniform4f(zone, r.x, r.y, r.w, r.h);
     gl.uniform2f(texel, 1 / vw, 1 / vh);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -740,15 +904,18 @@ if (mode !== 'enr') {                       // lecture ou export
   const c = cadreVideo(proportions());
   const p = position(tempsLisse());
   const r = zoneZoom(p.x, p.y);
-  const image = net && net(r, c.w, c.h);
+  // Photo très réduite : le dessin haute qualité du navigateur est plus fin que la carte graphique
+  const reduction = r.w * video.videoWidth / c.w;
+  const image = (!photo || reduction < 1.3) && net && net(r, c.w, c.h);
   if (image) ctx.drawImage(image, c.x, c.y, c.w, c.h);
-  else ctx.drawImage(video, r.x * video.videoWidth, r.y * video.videoHeight,
+  else ctx.drawImage(sourceImage(), r.x * video.videoWidth, r.y * video.videoHeight,
     r.w * video.videoWidth, r.h * video.videoHeight, c.x, c.y, c.w, c.h);
   dessinerBandes(ctx, c.x, c.y, c.w, c.h);
+  if (mode === 'export') envoyerImage();
   return;
 }
   const c = cadreVideo();
-  ctx.drawImage(video, c.x, c.y, c.w, c.h);
+  ctx.drawImage(photo ? photo.reduite : video, c.x, c.y, c.w, c.h);
   noter();
   // Quadrillage en 4, presque transparent
   ctx.strokeStyle = 'rgba(255,255,255,.18)';
@@ -765,6 +932,7 @@ ctx.fillRect(x, y, r.w * c.w, r.h * c.h);
 dessinerBandes(ctx, x, y, r.w * c.w, r.h * c.h);
 ctx.strokeStyle = 'rgba(255,255,255,.75)';
 ctx.strokeRect(x, y, r.w * c.w, r.h * c.h);
+if (photo && !attente) dessinerChrono();
 if (attente) dessinerInvite(c);
 }
 
@@ -858,11 +1026,227 @@ function suivreRendu() {
 function minutes(secondes) {
   return Math.floor(secondes / 60) + ':' + String(secondes % 60).padStart(2, '0');
 }
+// Vérifie une fois si ce téléphone sait fabriquer un vrai MP4 (H.264 + AAC)
+async function testerMp4() {
+  try {
+    if (localStorage.getItem('zoomdoigt:mp4') === '0') return;
+    if (!window.VideoEncoder || !window.AudioEncoder || !window.VideoFrame || !window.MediaStreamTrackProcessor) return;
+    for (const profil of ['6400', '4d00', '4200']) {
+      const essai = await VideoEncoder.isConfigSupported({codec: 'avc1.' + profil + '28', width: 1280,
+        height: 720, bitrate: 8e6, framerate: FPS, avc: {format: 'avc'}});
+      if (essai.supported) { profilAvc = profil; break; }
+    }
+    const son = await AudioEncoder.isConfigSupported({codec: 'mp4a.40.2', sampleRate: 48000,
+      numberOfChannels: 2, bitrate: 160000});
+    aacOk = !!son.supported;
+  } catch (_) { profilAvc = null; }
+}
+// Assemble des octets : nombre = 4 octets, texte = lettres, tableau = octets bruts
+function octetsMp4(...parties) {
+  const sortie = [];
+  parties.forEach(p => {
+    if (typeof p === 'number') sortie.push((p >>> 24) & 255, (p >>> 16) & 255, (p >>> 8) & 255, p & 255);
+    else if (typeof p === 'string') for (let i = 0; i < p.length; i++) sortie.push(p.charCodeAt(i));
+    else for (let i = 0; i < p.length; i++) sortie.push(p[i]);
+  });
+  return Uint8Array.from(sortie);
+}
+// Liste de nombres sur 4 octets
+function motsMp4(liste) {
+  const octets = new Uint8Array(liste.length * 4), vue = new DataView(octets.buffer);
+  liste.forEach((n, i) => vue.setUint32(i * 4, n >>> 0));
+  return octets;
+}
+// Une boîte MP4 : taille, nom, contenu
+function boiteMp4(nom, ...parties) {
+  const corps = octetsMp4(...parties);
+  return octetsMp4(corps.length + 8, nom, corps);
+}
+function octetsDe(donnees) {
+  return donnees instanceof ArrayBuffer
+    ? new Uint8Array(donnees.slice(0))
+    : new Uint8Array(donnees.buffer.slice(donnees.byteOffset, donnees.byteOffset + donnees.byteLength));
+}
+// Description AAC-LC (au cas où le navigateur ne la fournit pas)
+function ascAuto(frequence, canaux) {
+  const frequences = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000];
+  const valeur = (2 << 11) | (Math.max(0, frequences.indexOf(frequence)) << 7) | (canaux << 3);
+  return Uint8Array.of(valeur >> 8, valeur & 255);
+}
+// Fabrique le fichier MP4 complet : index au début (lecture immédiate), image et son entrelacés
+function assemblerMp4(video, audio, images, sons) {
+  const EV = 90000;                              // unités de temps de la piste vidéo
+  const dts = images.map(im => Math.round(im.ts * EV / 1e6));
+  const vEch = images.map((im, i) => ({
+    piste: 'v', t: dts[i] / EV, donnees: im.donnees, cle: im.cle,
+    duree: i + 1 < images.length ? Math.max(1, dts[i + 1] - dts[i]) : (i ? dts[i] - dts[i - 1] : EV / FPS)
+  }));
+  const aEch = audio ? sons.map((donnees, i) => ({
+    piste: 'a', t: i * 1024 / audio.frequence, donnees, cle: true, duree: 1024
+  })) : [];
+  const ordre = vEch.concat(aEch).sort((a, b) => a.t - b.t);
+  let decalage = 0;
+  ordre.forEach(e => { e.decalage = decalage; decalage += e.donnees.length; });
+  const dureeV = vEch.reduce((s, e) => s + e.duree, 0) / EV;
+  const dureeA = audio ? aEch.length * 1024 / audio.frequence : 0;
+  const MATRICE = motsMp4([0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000]);
+
+  const tables = (echs, base) => {
+    const series = [];
+    echs.forEach(e => {
+      const derniere = series[series.length - 1];
+      if (derniere && derniere[1] === e.duree) derniere[0]++;
+      else series.push([1, e.duree]);
+    });
+    const cles = [];
+    echs.forEach((e, i) => { if (e.cle) cles.push(i + 1); });
+    return [
+      boiteMp4('stts', 0, series.length, motsMp4(series.flat())),
+      echs[0].piste === 'v' ? boiteMp4('stss', 0, cles.length, motsMp4(cles)) : new Uint8Array(0),
+      boiteMp4('stsc', 0, 1, 1, 1, 1),
+      boiteMp4('stsz', 0, 0, echs.length, motsMp4(echs.map(e => e.donnees.length))),
+      boiteMp4('stco', 0, echs.length, motsMp4(echs.map(e => base + e.decalage)))
+    ];
+  };
+  const trak = (numero, echs, base, duree, echelle, sorte, entree, media) => boiteMp4('trak',
+    boiteMp4('tkhd', 3, 0, 0, numero, 0, Math.round(duree * 1000), 0, 0, 0, sorte === 'soun' ? 0x01000000 : 0,
+      MATRICE, sorte === 'vide' ? video.largeur * 65536 : 0, sorte === 'vide' ? video.hauteur * 65536 : 0),
+    boiteMp4('mdia',
+      boiteMp4('mdhd', 0, 0, 0, echelle, Math.round(echs.reduce((s, e) => s + e.duree, 0)), 0x55c40000),
+      boiteMp4('hdlr', 0, 0, sorte, 0, 0, 0, sorte === 'vide' ? 'VideoHandler' : 'SoundHandler', [0]),
+      boiteMp4('minf', media,
+        boiteMp4('dinf', boiteMp4('dref', 0, 1, boiteMp4('url ', 1))),
+        boiteMp4('stbl', boiteMp4('stsd', 0, 1, entree), ...tables(echs, base)))));
+
+  const entreeVideo = boiteMp4('avc1', [0, 0, 0, 0, 0, 0, 0, 1], 0, 0, 0, 0,
+    video.largeur << 16 | video.hauteur, 0x00480000, 0x00480000, 0, [0, 1], new Uint8Array(32),
+    [0, 0x18, 255, 255], boiteMp4('avcC', video.description));
+  let entreeSon = null;
+  if (audio) {
+    const asc = audio.description;
+    const decodeur = [4, 13 + 2 + asc.length, 0x40, 0x15, 0, 0, 0];
+    const debit = octetsMp4(audio.debit, audio.debit);
+    const specifique = [5, asc.length, ...asc];
+    const config = [4, 13 + specifique.length, 0x40, 0x15, 0, 0, 0, ...debit, ...specifique];
+    const fluxEs = [3, 3 + config.length + 3, 0, 0, 0, ...config, 6, 1, 2];
+    entreeSon = boiteMp4('mp4a', [0, 0, 0, 0, 0, 0, 0, 1], 0, 0, [0, audio.canaux, 0, 16], 0,
+      audio.frequence * 65536, boiteMp4('esds', 0, fluxEs));
+    void decodeur;
+  }
+  const moov = base => boiteMp4('moov',
+    boiteMp4('mvhd', 0, 0, 0, 1000, Math.round(Math.max(dureeV, dureeA) * 1000), 0x10000, 0x01000000, 0, 0,
+      MATRICE, 0, 0, 0, 0, 0, 0, audio ? 3 : 2),
+    trak(1, vEch, base, dureeV, EV, 'vide', entreeVideo, boiteMp4('vmhd', 1, 0, 0)),
+    audio ? trak(2, aEch, base, dureeA, audio.frequence, 'soun', entreeSon, boiteMp4('smhd', 0, 0)) : new Uint8Array(0));
+  const ftyp = boiteMp4('ftyp', 'isom', 512, 'isom', 'iso2', 'avc1', 'mp41');
+  const taille = ftyp.length + moov(0).length + 8;
+  return new Blob([ftyp, moov(taille), octetsMp4(decalage + 8, 'mdat'), ...ordre.map(e => e.donnees)],
+    {type: 'video/mp4'});
+}
+// Niveau H.264 selon la taille de l'image
+function niveauAvc(largeur, hauteur) {
+  const blocs = Math.ceil(largeur / 16) * Math.ceil(hauteur / 16) * FPS;
+  return blocs <= 245760 ? '28' : blocs <= 522240 ? '2a' : blocs <= 589824 ? '32' : '33';
+}
+// Enregistreur de secours-zéro : encode chaque image en H.264 et le son en AAC, puis écrit un MP4 standard
+function creerEnregistreurMp4(largeur, hauteur, pisteSon) {
+  const images = [], sons = [];
+  let avcC = null, asc = null, infoSon = null, erreur = null;
+  let premier = null, dernier = -1, compte = 0, encSon = null, lecteur = null, copie = null;
+  const echec = e => {
+    erreur = erreur || e;
+    try { localStorage.setItem('zoomdoigt:mp4', '0'); } catch (_) {}   // la prochaine fois : méthode classique
+  };
+  const encodeur = new VideoEncoder({
+    output: (morceau, meta) => {
+      if (meta && meta.decoderConfig && meta.decoderConfig.description) avcC = octetsDe(meta.decoderConfig.description);
+      const donnees = new Uint8Array(morceau.byteLength);
+      morceau.copyTo(donnees);
+      images.push({ts: morceau.timestamp, donnees, cle: morceau.type === 'key'});
+    },
+    error: echec
+  });
+  encodeur.configure({
+    codec: 'avc1.' + profilAvc + niveauAvc(largeur, hauteur), width: largeur, height: hauteur,
+    bitrate: Math.round(Math.min(16e6, Math.max(4e6, largeur * hauteur * FPS * .15))),
+    framerate: FPS, avc: {format: 'avc'}
+  });
+  const moi = {
+    state: 'inactive', complet: false, blob: null, onstop: null,
+    start() { moi.state = 'recording'; },
+    pause() { if (moi.state === 'recording') moi.state = 'paused'; },
+    resume() { if (moi.state === 'paused') moi.state = 'recording'; },
+    // Une image du rendu, à l'instant t de la vidéo
+    image(source, temps) {
+      if (moi.state !== 'recording' || erreur || encodeur.state !== 'configured') return;
+      try {
+        if (premier === null) premier = temps;
+        const ts = Math.round((temps - premier) * 1e6);
+        if (ts <= dernier + 8000 || encodeur.encodeQueueSize > 8) return;
+        dernier = ts;
+        const cadre = new VideoFrame(source, {timestamp: ts});
+        encodeur.encode(cadre, {keyFrame: compte++ % 60 === 0});
+        cadre.close();
+      } catch (e) { echec(e); }
+    },
+    async stop() {
+      const garder = moi.complet && !erreur;
+      moi.state = 'inactive';
+      try {
+        if (lecteur) lecteur.cancel();
+        if (copie) copie.stop();
+        if (garder) {
+          await encodeur.flush();
+          if (encSon) await encSon.flush();
+        }
+      } catch (e) { echec(e); }
+      try { encodeur.close(); if (encSon) encSon.close(); } catch (_) {}
+      if (moi.complet && !erreur && images.length && avcC) {
+        const audio = encSon && infoSon ? {canaux: infoSon.canaux, frequence: infoSon.frequence,
+          description: asc || ascAuto(infoSon.frequence, infoSon.canaux), debit: 160000} : null;
+        moi.blob = assemblerMp4({largeur, hauteur, description: avcC}, audio, images, sons);
+      }
+      if (moi.onstop) moi.onstop();
+    }
+  };
+  if (pisteSon) {
+    copie = pisteSon.clone();
+    lecteur = new MediaStreamTrackProcessor({track: copie}).readable.getReader();
+    (async () => {
+      try {
+        for (;;) {
+          const {value, done} = await lecteur.read();
+          if (done) break;
+          if (moi.state === 'recording' && !erreur) {
+            if (!encSon) {
+              infoSon = {frequence: value.sampleRate, canaux: value.numberOfChannels};
+              encSon = new AudioEncoder({
+                output: (morceau, meta) => {
+                  if (meta && meta.decoderConfig && meta.decoderConfig.description) asc = octetsDe(meta.decoderConfig.description);
+                  const donnees = new Uint8Array(morceau.byteLength);
+                  morceau.copyTo(donnees);
+                  sons.push(donnees);
+                },
+                error: echec
+              });
+              encSon.configure({codec: 'mp4a.40.2', sampleRate: infoSon.frequence,
+                numberOfChannels: infoSon.canaux, bitrate: 160000});
+            }
+            encSon.encode(value);
+          }
+          value.close();
+        }
+      } catch (e) { if (moi.state !== 'inactive') echec(e); }
+    })();
+  }
+  return moi;
+}
 function lancer() {
   if (!attente) return;
   attente = false;
   $('pause').hidden = false;
   $('pause').textContent = '⏸';
+  $('terminer').hidden = mode !== 'enr';
   if (mode === 'enr') {
     // Premier point : la zone exactement là où elle attendait
     parcours.push([+video.currentTime.toFixed(3), +depuis.x.toFixed(4), +depuis.y.toFixed(4)]);
@@ -905,12 +1289,23 @@ function dessinerInvite(c) {
 function preparerExport() {
   const ratio = proportions();
   const cote = Math.min(1920, Math.max(video.videoWidth, video.videoHeight));
-  toile.width = Math.round(cote * Math.min(1, ratio) / 2) * 2;
-  toile.height = Math.round(cote * Math.min(1, 1 / ratio) / 2) * 2;
+  const largeurIdeale = cote * Math.min(1, ratio), hauteurIdeale = cote * Math.min(1, 1 / ratio);
+  // Pleine HD au maximum (1920 × 1080 pixels) : lu partout, WhatsApp compris
+  const echelle = Math.min(1, Math.sqrt(2073600 / (largeurIdeale * hauteurIdeale)));
+  toile.width = Math.round(largeurIdeale * echelle / 2) * 2;
+  toile.height = Math.round(hauteurIdeale * echelle / 2) * 2;
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, toile.width, toile.height);
-  const flux = toile.captureStream(30);
+  // Les images sont envoyées une à une ; sinon, cadence fixe
+  let flux = toile.captureStream(0);
+  imageExport = flux.getVideoTracks()[0];
+  if (!imageExport.requestFrame) {
+    imageExport = null;
+    flux = toile.captureStream(30);
+  }
+  dernierRendu = -1;
   try {
+    if (photo) throw 'photo';        // une photo n'a pas de son
     if (!audio) {
       const contexte = new (window.AudioContext || window.webkitAudioContext)();
       const source = contexte.createMediaElementSource(video);
@@ -924,19 +1319,29 @@ function preparerExport() {
     audio.contexte.resume();
     audio.volume.gain.value = 0;  // rendu silencieux, le son reste dans le fichier
     audio.sortie.stream.getAudioTracks().forEach(piste => flux.addTrack(piste));
-  } catch (_) {
-    alert('Le son ne peut pas être ajouté sur ce navigateur : la vidéo sera muette.');
+  } catch (erreur) {
+    if (erreur !== 'photo') alert('Le son ne peut pas être ajouté sur ce navigateur : la vidéo sera muette.');
   }
   const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2',
     'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
     .find(t => MediaRecorder.isTypeSupported(t));
   const morceaux = [];
-  enregistreur = new MediaRecorder(flux, {mimeType: type, videoBitsPerSecond: 12000000});
-  enregistreur.ondataavailable = e => { if (e.data.size) morceaux.push(e.data); };
+  // Méthode principale : vrai fichier MP4 (H.264 + AAC), lu par WhatsApp, Instagram, TikTok, iPhone...
+  const pisteSon = flux.getAudioTracks()[0] || null;
+  let mp4 = null;
+  if (profilAvc && (!pisteSon || aacOk)) {
+    try { mp4 = creerEnregistreurMp4(toile.width, toile.height, pisteSon); } catch (_) { mp4 = null; }
+  }
+  if (mp4) {
+    enregistreur = mp4;
+  } else {
+    enregistreur = new MediaRecorder(flux, {mimeType: type, videoBitsPerSecond: 12000000});
+    enregistreur.ondataavailable = e => { if (e.data.size) morceaux.push(e.data); };
+  }
   enregistreur.onstop = () => {
     if (!enregistreur || !enregistreur.complet) { enregistreur = null; return; }
+    const blob = enregistreur.blob || new Blob(morceaux, {type: type.split(';')[0]});
     enregistreur = null;
-    const blob = new Blob(morceaux, {type: type.split(';')[0]});
     if (!blob.size) return alert('L\'export a échoué : la vidéo est vide. Recommence en laissant l\'écran allumé.');
     montrerResultat(blob);
   };
@@ -987,6 +1392,7 @@ mode = null;
 attente = false;
 scene.classList.remove('on');
 $('rendu').hidden = true;
+$('terminer').hidden = true;
 if (audio) audio.volume.gain.value = 1;
 if (verrou) { verrou.release().catch(() => {}); verrou = null; }
 try { screen.orientation.unlock(); } catch (_) {}
@@ -1057,6 +1463,11 @@ $('effacer').onclick = () => {
   majBoutons();
 };
 video.onended = () => { if (mode) fermer(true); };
+$('terminer').onclick = () => fermer(true);
+preparerPhoto();
+testerMp4();
+// La zone suit l'aperçu quand sa taille change (photo chargée, rotation de l'écran)
+new ResizeObserver(() => placerApercu()).observe(video);
 $('annuler-rendu').onclick = () => fermer();
 // L'enregistrement de l'export démarre (ou reprend) quand l'image avance
 video.onplaying = () => { if (enregistreur && enregistreur.state === 'paused') enregistreur.resume(); };
