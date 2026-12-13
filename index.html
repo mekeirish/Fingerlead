@@ -595,49 +595,68 @@ scene.addEventListener('pointerup', suivreDoigt);
 scene.addEventListener('pointercancel', suivreDoigt);
 scene.addEventListener('contextmenu', e => e.preventDefault());
 
-// Applique un filtre dans les deux sens du temps : aucun retard, la caméra anticipe
-function allerRetour(valeurs, filtre) {
-  const aller = filtre(valeurs);
-  const retour = filtre([...valeurs].reverse()).reverse();
-  return aller.map((v, i) => (v + retour[i]) / 2);
-}
-// Ignore les petits tremblements du doigt
-function zoneMorte(marge) {
-  return valeurs => {
-    let p = valeurs[0];
-    return valeurs.map(v => (p = borne(p, v - marge, v + marge)));
-  };
-}
-// Un saut brusque devient un déplacement progressif
-function limiteVitesse(pas) {
-  return valeurs => {
-    let p = valeurs[0];
-    return valeurs.map(v => (p += borne(v - p, -pas, pas)));
-  };
-}
-// Moyenne pondérée centrée : départs et arrêts en douceur
-function adoucir(valeurs, sigma) {
-  const R = Math.ceil(sigma * 3);
-  if (!R) return valeurs;
-  const poids = [];
-  for (let d = -R; d <= R; d++) poids.push(Math.exp(-d * d / (2 * sigma * sigma)));
-  return valeurs.map((_, i) => {
-    let somme = 0, total = 0;
-    for (let d = -R; d <= R; d++) {
-      const g = poids[d + R];
-      somme += valeurs[borne(i + d, 0, valeurs.length - 1)] * g;
-      total += g;
-    }
-    return somme / total;
-  });
-}
-// Caméra virtuelle sur un axe : tremblements, puis vitesse, puis douceur
+// Caméra virtuelle sur un axe : elle voit tout le geste à l'avance et choisit
+// la trajectoire la plus douce, sans retard ni dépassement
 function filmer(valeurs, force) {
-  if (!force) return valeurs;
-  const stable = allerRetour(valeurs, zoneMorte(.012 * force));
-  const vitesseMax = 1.2 - .95 * force;       // part de l'image par seconde
-  const calme = allerRetour(stable, limiteVitesse(vitesseMax / FPS));
-  return adoucir(adoucir(calme, .3 * force * FPS), .2 * force * FPS);
+  if (!force || valeurs.length < 3) return valeurs;
+  const duree = (.02 + .2 * force) * FPS;   // inertie de la caméra, en images
+  const marge = .018 * force;                // tremblement ignoré
+  const zone = tailleZone();
+  const ecartMax = .25 * Math.min(zone.w, zone.h);   // au-delà, le sujet sortirait
+  // La caméra part de l'immobilité : pas d'à-coup au démarrage
+  const avant = Math.ceil(duree * 3);
+  const suite = new Array(avant).fill(valeurs[0]).concat(valeurs);
+  const poids = suite.map(() => 1), cible = [...suite];
+  poids[avant] = 1e7;                        // départ exact sur la zone choisie
+  let camera = suite;
+  for (let tour = 0; tour < 10; tour++) {
+    camera = trajectoire(cible, poids, duree);
+    for (let i = avant + 1; i < suite.length; i++) {
+      const ecart = suite[i] - camera[i];
+      // Grand mouvement voulu : la caméra serre le doigt de plus près
+      if (Math.abs(ecart) > ecartMax) poids[i] = Math.min(poids[i] * 1.3, 6);
+      // Petit tremblement : la caméra ne bouge pas
+      cible[i] = camera[i] + Math.sign(ecart) * Math.max(0, Math.abs(ecart) - marge);
+    }
+  }
+  return camera.slice(avant);
+}
+// Trouve la courbe proche des cibles qui limite vitesse, accélération et à-coups
+function trajectoire(cible, poids, duree) {
+  const n = cible.length;
+  const bandes = [0, 1, 2, 3].map(() => new Float64Array(n));
+  poids.forEach((p, i) => { bandes[0][i] = p; });
+  [[[-1, 1], 3 * duree ** 2], [[1, -2, 1], 3 * duree ** 4], [[-1, 3, -3, 1], duree ** 6]]
+    .forEach(([motif, force]) => {
+      for (let i = 0; i + motif.length <= n; i++) {
+        for (let a = 0; a < motif.length; a++) {
+          for (let b = a; b < motif.length; b++) bandes[b - a][i + a] += force * motif[a] * motif[b];
+        }
+      }
+    });
+  return resoudre(bandes, cible.map((v, i) => v * poids[i]));
+}
+// Résout le système à bandes (méthode LDLᵀ), instantané même sur une longue vidéo
+function resoudre(bandes, second) {
+  const n = second.length, diag = new Float64Array(n), x = Float64Array.from(second);
+  const bas = [0, 1, 2, 3].map(() => new Float64Array(n));
+  for (let i = 0; i < n; i++) {
+    for (let k = Math.min(3, i); k >= 0; k--) {
+      const j = i - k;
+      let s = bandes[k][j];
+      for (let m = Math.max(0, i - 3); m < j; m++) s -= bas[i - m][i] * bas[j - m][j] * diag[m];
+      if (k) bas[k][i] = s / diag[j];
+      else diag[i] = s;
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    for (let k = 1; k <= Math.min(3, i); k++) x[i] -= bas[k][i] * x[i - k];
+  }
+  for (let i = n - 1; i >= 0; i--) {
+    x[i] /= diag[i];
+    for (let k = 1; k <= 3 && i + k < n; k++) x[i] -= bas[k][i + k] * x[i + k];
+  }
+  return Array.from(x);
 }
 function preparerPiste() {
   const fin = parcours[parcours.length - 1][0];
@@ -662,9 +681,22 @@ piste = x.map((v, i) => {
 }
 
 function position(t) {
-  const f = borne(t * FPS, 0, piste.length - 1);
-  const i = Math.floor(f), a = piste[i], b = piste[i + 1] || a, k = f - i;
-  return {x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k};
+  const dernier = piste.length - 1;
+  if (dernier < 1) return {x: piste[0][0], y: piste[0][1]};
+  const f = borne(t * FPS, 0, dernier);
+  const i = Math.floor(f), k = f - i;
+  // Point voisin : au début et à la fin, la courbe se prolonge en ligne droite (pas d'à-coup aux extrémités)
+  const voisin = n => {
+    const j = i + n;
+    if (j < 0) return piste[0].map((v, m) => 2 * v - piste[1][m]);
+    if (j > dernier) return piste[dernier].map((v, m) => 2 * v - piste[dernier - 1][m]);
+    return piste[j];
+  };
+  const [a, b, c, d] = [-1, 0, 1, 2].map(voisin);
+  // Courbe (Catmull-Rom) entre les points : pas de cassure de vitesse d'un point à l'autre
+  const courbe = j => b[j] + .5 * k * (c[j] - a[j] +
+    k * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + k * (3 * (b[j] - c[j]) + d[j] - a[j])));
+  return {x: courbe(0), y: courbe(1)};
 }
 // Ce que l'on dessine : la photo en pleine définition, ou l'image de la vidéo
 function sourceImage() {
@@ -1026,20 +1058,24 @@ function suivreRendu() {
 function minutes(secondes) {
   return Math.floor(secondes / 60) + ':' + String(secondes % 60).padStart(2, '0');
 }
-// Vérifie une fois si ce téléphone sait fabriquer un vrai MP4 (H.264 + AAC)
+// Vérifie une fois si ce téléphone sait fabriquer un vrai MP4 : H.264 pour l'image, AAC pour le son
 async function testerMp4() {
   try {
-    if (localStorage.getItem('zoomdoigt:mp4') === '0') return;
-    if (!window.VideoEncoder || !window.AudioEncoder || !window.VideoFrame || !window.MediaStreamTrackProcessor) return;
+    if (+localStorage.getItem('zoomdoigt:mp4err') >= 3) return;   // trop d'échecs : méthode classique
+    if (!window.VideoEncoder || !window.VideoFrame) return;
     for (const profil of ['6400', '4d00', '4200']) {
       const essai = await VideoEncoder.isConfigSupported({codec: 'avc1.' + profil + '28', width: 1280,
         height: 720, bitrate: 8e6, framerate: FPS, avc: {format: 'avc'}});
       if (essai.supported) { profilAvc = profil; break; }
     }
-    const son = await AudioEncoder.isConfigSupported({codec: 'mp4a.40.2', sampleRate: 48000,
-      numberOfChannels: 2, bitrate: 160000});
-    aacOk = !!son.supported;
-  } catch (_) { profilAvc = null; }
+  } catch (_) { profilAvc = null; return; }
+  try {
+    if (window.AudioEncoder && window.MediaStreamTrackProcessor) {
+      const son = await AudioEncoder.isConfigSupported({codec: 'mp4a.40.2', sampleRate: 48000,
+        numberOfChannels: 2, bitrate: 160000});
+      aacOk = !!son.supported;
+    }
+  } catch (_) { aacOk = false; }
 }
 // Assemble des octets : nombre = 4 octets, texte = lettres, tableau = octets bruts
 function octetsMp4(...parties) {
@@ -1148,14 +1184,14 @@ function niveauAvc(largeur, hauteur) {
   const blocs = Math.ceil(largeur / 16) * Math.ceil(hauteur / 16) * FPS;
   return blocs <= 245760 ? '28' : blocs <= 522240 ? '2a' : blocs <= 589824 ? '32' : '33';
 }
-// Enregistreur de secours-zéro : encode chaque image en H.264 et le son en AAC, puis écrit un MP4 standard
+// Enregistreur MP4 : encode chaque image en H.264 (cadence fixe de 30 images par seconde) et le son en AAC
 function creerEnregistreurMp4(largeur, hauteur, pisteSon) {
   const images = [], sons = [];
   let avcC = null, asc = null, infoSon = null, erreur = null;
-  let premier = null, dernier = -1, compte = 0, encSon = null, lecteur = null, copie = null;
+  let premier = null, prochain = 0, compte = 0, encSon = null, lecteur = null, copie = null;
   const echec = e => {
     erreur = erreur || e;
-    try { localStorage.setItem('zoomdoigt:mp4', '0'); } catch (_) {}   // la prochaine fois : méthode classique
+    try { localStorage.setItem('zoomdoigt:mp4err', String((+localStorage.getItem('zoomdoigt:mp4err') || 0) + 1)); } catch (_) {}
   };
   const encodeur = new VideoEncoder({
     output: (morceau, meta) => {
@@ -1176,18 +1212,30 @@ function creerEnregistreurMp4(largeur, hauteur, pisteSon) {
     start() { moi.state = 'recording'; },
     pause() { if (moi.state === 'recording') moi.state = 'paused'; },
     resume() { if (moi.state === 'paused') moi.state = 'recording'; },
-    // Une image du rendu, à l'instant t de la vidéo
+    // Une image du rendu à l'instant t : une image exactement toutes les 1/30 s, les trous sont comblés
     image(source, temps) {
       if (moi.state !== 'recording' || erreur || encodeur.state !== 'configured') return;
       try {
         if (premier === null) premier = temps;
-        const ts = Math.round((temps - premier) * 1e6);
-        if (ts <= dernier + 8000 || encodeur.encodeQueueSize > 8) return;
-        dernier = ts;
-        const cadre = new VideoFrame(source, {timestamp: ts});
-        encodeur.encode(cadre, {keyFrame: compte++ % 60 === 0});
-        cadre.close();
+        const n = Math.round((temps - premier) * FPS);
+        if (n < prochain) return;                        // cette place est déjà remplie
+        if (encodeur.encodeQueueSize > 8) return;        // encodeur chargé : l'image suivante comblera le trou
+        if (n - prochain > 15) prochain = n;             // longue pause : on ne recopie pas
+        for (; prochain <= n; prochain++) {
+          const cadre = new VideoFrame(source, {timestamp: Math.round(prochain * 1e6 / FPS)});
+          encodeur.encode(cadre, {keyFrame: compte++ % 60 === 0});
+          cadre.close();
+        }
       } catch (e) { echec(e); }
+    },
+    // Attend que l'encodeur ait de la place (rendu hors temps réel)
+    async attendre() {
+      while (encodeur.encodeQueueSize > 3 && encodeur.state === 'configured') {
+        await new Promise(ok => {
+          encodeur.addEventListener('dequeue', ok, {once: true});
+          setTimeout(ok, 50);
+        });
+      }
     },
     async stop() {
       const garder = moi.complet && !erreur;
@@ -1205,6 +1253,7 @@ function creerEnregistreurMp4(largeur, hauteur, pisteSon) {
         const audio = encSon && infoSon ? {canaux: infoSon.canaux, frequence: infoSon.frequence,
           description: asc || ascAuto(infoSon.frequence, infoSon.canaux), debit: 160000} : null;
         moi.blob = assemblerMp4({largeur, hauteur, description: avcC}, audio, images, sons);
+        try { localStorage.setItem('zoomdoigt:mp4err', '0'); } catch (_) {}
       }
       if (moi.onstop) moi.onstop();
     }
@@ -1247,6 +1296,12 @@ function lancer() {
   $('pause').hidden = false;
   $('pause').textContent = '⏸';
   $('terminer').hidden = mode !== 'enr';
+  // Photo exportée : rendu image par image, sans dépendre de la vitesse du téléphone
+  if (mode === 'export' && photo && enregistreur) {
+    $('pause').hidden = true;
+    rendrePhoto();
+    return;
+  }
   if (mode === 'enr') {
     // Premier point : la zone exactement là où elle attendait
     parcours.push([+video.currentTime.toFixed(3), +depuis.x.toFixed(4), +depuis.y.toFixed(4)]);
@@ -1257,6 +1312,38 @@ function lancer() {
     enregistreur.pause();
   }
   video.play().catch(() => { $('pause').textContent = '▶'; });
+}
+// Rend la main au navigateur sans attendre (les minuteurs sont ralentis quand l'écran est en veille)
+function ceder() {
+  return new Promise(ok => {
+    const canal = new MessageChannel();
+    canal.port1.onmessage = () => { canal.port1.close(); ok(); };
+    canal.port2.postMessage(0);
+  });
+}
+// Photo : chaque image est calculée à son heure exacte, donc la fluidité ne dépend plus du téléphone
+async function rendrePhoto() {
+  const moi = session;
+  const total = Math.max(2, Math.round(dureePhoto() * FPS));
+  const direct = !(enregistreur && enregistreur.image);      // sans encodeur MP4 : cadence réelle imposée
+  const debut = performance.now();
+  enregistreur.start(1000);
+  for (let i = 0; i <= total; i++) {
+    if (moi !== session || mode !== 'export') return;
+    if (direct) {
+      while (performance.now() < debut + i * 1000 / FPS) await new Promise(ok => setTimeout(ok, 2));
+    } else {
+      await enregistreur.attendre();
+    }
+    if (moi !== session || mode !== 'export') return;
+    placerPhoto(Math.min(i / FPS, dureePhoto()));
+    cancelAnimationFrame(boucle);
+    dessiner();
+    cancelAnimationFrame(boucle);
+    if (i % 3 === 0) await ceder();
+  }
+  if (direct) await new Promise(ok => setTimeout(ok, 200));
+  if (moi === session) fermer(true);
 }
 // La lecture démarre au premier vrai mouvement de la zone (4 px à l'écran)
 function verifierDepart() {
