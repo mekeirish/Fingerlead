@@ -479,8 +479,11 @@ function dessinerModele() {
   modele.width = Math.round(450 * ratio);
   const c2d = modele.getContext('2d');
   c2d.imageSmoothingQuality = 'high';
-  c2d.drawImage(sourceImage(), r.x * video.videoWidth, r.y * video.videoHeight,
-    r.w * video.videoWidth, r.h * video.videoHeight, 0, 0, modele.width, modele.height);
+  c2d.fillStyle = '#000';
+  c2d.fillRect(0, 0, modele.width, modele.height);
+  const v = partieImage(r, 0, 0, modele.width, modele.height);
+  c2d.drawImage(sourceImage(), r.x * video.videoWidth, v.sy * video.videoHeight,
+    r.w * video.videoWidth, v.sh * video.videoHeight, v.x, v.y, v.w, v.h);
   dessinerBandes(c2d, 0, 0, modele.width, modele.height);
 }
 function choisirFormat(f) {
@@ -553,9 +556,19 @@ function cadreVideo(ratio = video.videoWidth / video.videoHeight) {
   return {x: (W - w) / 2, y: (H - h) / 2, w, h};
 }
 // Zone centrée sur (x, y), sans sortir de l'image
+// Avec les bandes cinéma, seul le bord intérieur de la bande doit rester dans l'image : la bande peut déborder
 function zoneZoom(x, y) {
   const {w, h} = tailleZone();
-  return {x: borne(x - w / 2, 0, 1 - w), y: borne(y - h / 2, 0, 1 - h), w, h};
+  const marge = $('bandes').value === '1' ? h * epaisseurBandes(proportions()) : 0;
+  return {x: borne(x - w / 2, 0, 1 - w), y: borne(y - h / 2, -marge, 1 - h + marge), w, h};
+}
+// Partie d'une zone qui contient vraiment de l'image (les bandes cinéma peuvent déborder de l'image)
+function partieImage(r, x, y, w, h) {
+  const haut = Math.max(0, -r.y), bas = Math.max(0, r.y + r.h - 1);
+  return {
+    x, y: y + h * haut / r.h, w, h: h * (1 - (haut + bas) / r.h),
+    sy: Math.max(0, r.y), sh: r.h - haut - bas
+  };
 }
 
 function redimensionner() {
@@ -936,12 +949,21 @@ if (mode !== 'enr') {                       // lecture ou export
   const c = cadreVideo(proportions());
   const p = position(tempsLisse());
   const r = zoneZoom(p.x, p.y);
+  const v = partieImage(r, c.x, c.y, c.w, c.h);   // la bande peut dépasser de l'image : on ne dessine que l'image
   // Photo très réduite : le dessin haute qualité du navigateur est plus fin que la carte graphique
   const reduction = r.w * video.videoWidth / c.w;
   const image = (!photo || reduction < 1.3) && net && net(r, c.w, c.h);
-  if (image) ctx.drawImage(image, c.x, c.y, c.w, c.h);
-  else ctx.drawImage(sourceImage(), r.x * video.videoWidth, r.y * video.videoHeight,
-    r.w * video.videoWidth, r.h * video.videoHeight, c.x, c.y, c.w, c.h);
+  if (image) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(v.x, v.y, v.w, v.h);
+    ctx.clip();
+    ctx.drawImage(image, c.x, c.y, c.w, c.h);
+    ctx.restore();
+  } else {
+    ctx.drawImage(sourceImage(), r.x * video.videoWidth, v.sy * video.videoHeight,
+      r.w * video.videoWidth, v.sh * video.videoHeight, v.x, v.y, v.w, v.h);
+  }
   dessinerBandes(ctx, c.x, c.y, c.w, c.h);
   if (mode === 'export') envoyerImage();
   return;
